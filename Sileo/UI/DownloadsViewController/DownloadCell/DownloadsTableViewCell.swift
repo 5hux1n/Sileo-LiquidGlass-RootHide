@@ -125,8 +125,18 @@ class DownloadsTableViewCell: BaseSubtitleTableViewCell {
         }
     }
     
-    public let retryButton = UIButton()
-    public let findDepButton = UIButton()
+    public let retryButton: SileoGlassButton = {
+        let button = SileoGlassButton()
+        button.glassRegion = .downloadQueue
+        button.usesGlassForeground = true
+        return button
+    }()
+    public let findDepButton: SileoGlassButton = {
+        let button = SileoGlassButton()
+        button.glassRegion = .downloadQueue
+        button.usesGlassForeground = true
+        return button
+    }()
     
     @objc public func retryDownload() {
         
@@ -138,8 +148,7 @@ class DownloadsTableViewCell: BaseSubtitleTableViewCell {
     
     @objc public func findDepPackage() {
         guard let tabBarController = TabBarController.singleton,
-              let controllers = tabBarController.viewControllers,
-              let searchPackageNVC = controllers[4] as? SileoNavigationController,
+              let searchPackageNVC = tabBarController.searchNavigationController,
               let searchPackageVC = searchPackageNVC.viewControllers[0] as? PackageListViewController
         else {
             return
@@ -158,7 +167,8 @@ class DownloadsTableViewCell: BaseSubtitleTableViewCell {
             return
         }
         
-        let padding:CGFloat = 30
+        // Reserve the adjacent button's expanded 44pt touch target.
+        let padding: CGFloat = 42
         
         if UIView.userInterfaceLayoutDirection(for: self.semanticContentAttribute) == .leftToRight {
             detailTextLabelFrame.size.width = contentView.frame.size.width - detailTextLabelFrame.origin.x  - padding
@@ -181,6 +191,7 @@ class DownloadsTableViewCell: BaseSubtitleTableViewCell {
         self.detailTextLabel?.adjustsFontSizeToFitWidth = true
         
         self.contentView.addSubview(retryButton)
+        retryButton.glassInsets = NSDirectionalEdgeInsets(top: 3, leading: 3, bottom: 3, trailing: 3)
         retryButton.translatesAutoresizingMaskIntoConstraints = false
         retryButton.heightAnchor.constraint(equalToConstant: 27.5).isActive = true
         retryButton.widthAnchor.constraint(equalToConstant: 27.5).isActive = true
@@ -193,6 +204,7 @@ class DownloadsTableViewCell: BaseSubtitleTableViewCell {
         retryButton.isHidden = true
         
         self.contentView.addSubview(findDepButton)
+        findDepButton.glassInsets = NSDirectionalEdgeInsets(top: 3, leading: 3, bottom: 3, trailing: 3)
         findDepButton.translatesAutoresizingMaskIntoConstraints = false
         findDepButton.heightAnchor.constraint(equalToConstant: 27.5).isActive = true
         findDepButton.widthAnchor.constraint(equalToConstant: 27.5).isActive = true

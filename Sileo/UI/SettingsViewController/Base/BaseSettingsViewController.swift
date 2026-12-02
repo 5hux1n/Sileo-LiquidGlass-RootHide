@@ -36,10 +36,15 @@ class BaseSettingsViewController: UITableViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         
-        self.navigationItem.rightBarButtonItem = UIBarButtonItem(title: String(localizationKey: "Close"),
-                                                                 style: .done,
-                                                                 target: self,
-                                                                 action: #selector(dismissController))
+        let closeButton = SileoGlassButton()
+        closeButton.usesNavigationBarSizing = true
+        closeButton.usesGlassForeground = true
+        closeButton.glassInsets = .init(top: 10, leading: 10, bottom: 10, trailing: 10)
+        closeButton.setImage(UIImage(systemName: "xmark"), for: .normal)
+        closeButton.accessibilityLabel = String(localizationKey: "Close")
+        closeButton.addTarget(self, action: #selector(dismissController), for: .touchUpInside)
+        closeButton.widthAnchor.constraint(equalToConstant: SileoGlass.navigationCapsuleHeight).isActive = true
+        navigationItem.rightBarButtonItem = SileoGlass.navigationItem(customView: closeButton)
        
         self.view.addSubview(headerContainerView)
         headerContainerView.layer.zPosition = 1000

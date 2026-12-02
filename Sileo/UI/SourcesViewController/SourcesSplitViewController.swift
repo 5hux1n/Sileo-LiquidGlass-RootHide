@@ -11,10 +11,10 @@ import UIKit
 class SourcesSplitViewController: UISplitViewController, UISplitViewControllerDelegate {
     override func viewDidLoad() {
         super.viewDidLoad()
+        tabBarItem.title = String(localizationKey: "Sources_Page")
         
         self.delegate = self
         self.preferredDisplayMode = .allVisible
-        self.title = String(localizationKey: "Sources_Page")
     }
     
     func splitViewController(_ splitViewController: UISplitViewController, collapseSecondary secondaryViewController: UIViewController, onto primaryViewController: UIViewController) -> Bool {

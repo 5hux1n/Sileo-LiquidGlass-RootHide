@@ -16,6 +16,7 @@ class DepictionTabView: DepictionBaseView, DepictionTabControlContainer {
     var tabView: UIView?
     var tabViewSeparator: UIView?
     var tabViewHighlight: UIView?
+    private let glass = SileoGlassView(region: .packageDetails)
 
     required init?(dictionary: [String: Any], viewController: UIViewController, tintColor: UIColor, isActionable: Bool) {
         guard let tabs = dictionary["tabs"] as? [[String: Any]] else {
@@ -34,6 +35,7 @@ class DepictionTabView: DepictionBaseView, DepictionTabControlContainer {
         super.init(dictionary: dictionary, viewController: viewController, tintColor: tintColor, isActionable: isActionable)
         tabView = UIView(frame: .zero)
         addSubview(tabView!)
+        tabView?.addSubview(glass)
 
         for tab in tabs {
             guard let tabName = tab["tabname"] as? String else {
@@ -65,7 +67,11 @@ class DepictionTabView: DepictionBaseView, DepictionTabControlContainer {
         tabView?.addSubview(tabViewSeparator!)
 
         tabViewHighlight = UIView(frame: .zero)
-        tabView?.addSubview(tabViewHighlight!)
+        tabView?.insertSubview(tabViewHighlight!, aboveSubview: glass)
+        updateSelectionColor()
+        for name in [SileoGlassTuning.parametersDidChange, UIAccessibility.reduceTransparencyStatusDidChangeNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(updateSelectionColor), name: name, object: nil)
+        }
 
         activeTab = 0
     }
@@ -77,7 +83,8 @@ class DepictionTabView: DepictionBaseView, DepictionTabControlContainer {
     override func layoutSubviews() {
         super.layoutSubviews()
 
-        tabView?.frame = CGRect(origin: .zero, size: CGSize(width: self.bounds.width, height: 40))
+        tabView?.frame = CGRect(x: 8, y: 2, width: max(0, bounds.width - 16), height: 44)
+        glass.frame = tabView?.bounds ?? .zero
         tabView?.accessibilityTraits = .tabBar
 
         let activeTab = tabViews[self.activeTab]
@@ -88,10 +95,10 @@ class DepictionTabView: DepictionBaseView, DepictionTabControlContainer {
 
         let tabCount = CGFloat(tabViews.count)
 
-        var x = CGFloat(0)
-        for tabControl in tabViews {
-            tabControl.frame = CGRect(x: x, y: 0, width: self.bounds.width/tabCount, height: 40)
-            x += tabControl.frame.width
+        let width = (tabView?.bounds.width ?? 0) / tabCount
+        for (index, tabControl) in tabViews.enumerated() {
+            let position = effectiveUserInterfaceLayoutDirection == .rightToLeft ? tabViews.count - 1 - index : index
+            tabControl.frame = CGRect(x: CGFloat(position) * width, y: 0, width: width, height: 44)
 
             if tabControl != activeTab {
                 tabControl.highlighted = false
@@ -102,23 +109,23 @@ class DepictionTabView: DepictionBaseView, DepictionTabControlContainer {
             tabContent.removeFromSuperview()
         }
 
-        let highlightWidth = activeTab.textWidth() + 6
-        tabViewHighlight?.backgroundColor = self.tintColor
-
-        tabViewSeparator?.frame = CGRect(x: 0, y: 39, width: self.bounds.width, height: 1)
-        tabViewHighlight?.frame = CGRect(x: activeTab.frame.minX + (activeTab.frame.width - highlightWidth)/2.0,
-                                         y: 38.0,
-                                         width: highlightWidth,
-                                         height: 2)
-        UIView.setAnimationsEnabled(false)
-        activeTabContent.frame = CGRect(x: 0, y: 40, width: self.bounds.width, height: activeTabContent.depictionHeight(width: self.bounds.width))
-        activeTabContent.layoutSubviews()
-        UIView.setAnimationsEnabled(true)
+        updateSelectionColor()
+        let selectionFrame = activeTab.frame.insetBy(dx: min(3, activeTab.frame.width / 2), dy: 3)
+        tabViewHighlight?.layer.cornerRadius = min(selectionFrame.width, selectionFrame.height) / 2
+        if #available(iOS 13.0, *) { tabViewHighlight?.layer.cornerCurve = .circular }
+        tabViewSeparator?.isHidden = true
+        tabViewHighlight?.frame = selectionFrame
+        UIView.performWithoutAnimation {
+            activeTabContent.frame = CGRect(x: 0, y: 48, width: self.bounds.width, height: activeTabContent.depictionHeight(width: self.bounds.width))
+            activeTabContent.layoutSubviews()
+        }
 
     }
 
     func tabTapped(_ tab: DepictionTabControl) {
-        FRUIView.animate(withDuration: 0.25) {
+        UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.35, delay: 0,
+                       usingSpringWithDamping: 0.85, initialSpringVelocity: 0,
+                       options: [.beginFromCurrentState, .allowUserInteraction]) {
             self.activeTab = self.tabViews.firstIndex(of: tab) ?? 0
         }
     }
@@ -135,13 +142,22 @@ class DepictionTabView: DepictionBaseView, DepictionTabControlContainer {
     }
 
     override func depictionHeight(width: CGFloat) -> CGFloat {
-        var height = CGFloat(40)
+        var height = CGFloat(48)
 
         let depictionView = tabContentViews[activeTab]
         height += depictionView.depictionHeight(width: width)
         return height
     }
     
+    @objc private func updateSelectionColor() {
+        tabViewHighlight?.backgroundColor = SileoGlassTuning.selectionColor(for: traitCollection)
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        updateSelectionColor()
+    }
+
     @objc func updateSileoColors() {
         tabViewSeparator?.backgroundColor = .sileoSeparatorColor
     }

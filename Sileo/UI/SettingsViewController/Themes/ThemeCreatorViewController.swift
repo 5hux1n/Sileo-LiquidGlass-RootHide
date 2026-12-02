@@ -44,7 +44,7 @@ class ThemeCreatorViewController: BaseSettingsViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         
-        nameTextField = UITextField()
+        nameTextField = SileoGlassTextField()
         nameTextField.translatesAutoresizingMaskIntoConstraints = false
         nameTextField.placeholder = "name.."
         nameTextField.returnKeyType = .done
@@ -78,6 +78,9 @@ class ThemeCreatorViewController: BaseSettingsViewController {
                 nameTextField.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
                 nameTextField.trailingAnchor.constraint(equalTo: cell.layoutMarginsGuide.trailingAnchor)
             ])
+            if let label = cell.textLabel {
+                nameTextField.leadingAnchor.constraint(greaterThanOrEqualTo: label.trailingAnchor, constant: 12).isActive = true
+            }
             
             cell.backgroundColor = .clear
             return cell
@@ -85,7 +88,7 @@ class ThemeCreatorViewController: BaseSettingsViewController {
             let cell = UITableViewCell(style: .default, reuseIdentifier: "ThemeCreatorCell")
             cell.textLabel?.text = String(localizationKey: "Create_Theme")
             cell.textLabel?.font = UIFont.systemFont(ofSize: 18, weight: .bold)
-            cell.backgroundColor = .sileoBannerColor
+            cell.backgroundColor = .clear
             return cell
         }
         
@@ -113,6 +116,12 @@ class ThemeCreatorViewController: BaseSettingsViewController {
         
         return cell
     }
+
+    override func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
+        if indexPath.section == 2 {
+            SileoGlass.surface(in: cell.contentView, insets: UIEdgeInsets(top: 4, left: 8, bottom: 4, right: 8), radius: 18)
+        }
+    }
     
     override func tableView(_ tableView: UITableView, viewForHeaderInSection section: NSInteger) -> UIView? {
         guard let original = super.tableView(tableView, viewForHeaderInSection: section) else {
@@ -123,7 +132,7 @@ class ThemeCreatorViewController: BaseSettingsViewController {
             return original
         }
         
-        let resetButton = UIButton(type: .system)
+        let resetButton = SileoGlassButton(type: .system)
         resetButton.setTitle("Reset", for: .normal)
         resetButton.translatesAutoresizingMaskIntoConstraints = false
         resetButton.addTarget(self, action: #selector(resetToDefaults), for: .touchUpInside)

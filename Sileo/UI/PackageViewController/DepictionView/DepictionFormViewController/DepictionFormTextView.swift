@@ -34,6 +34,7 @@ class DepictionFormTextView: UITableViewCell {
     }
     
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
         self.updateSileoColors()
     }
     
@@ -42,11 +43,7 @@ class DepictionFormTextView: UITableViewCell {
             textField.overrideUserInterfaceStyle = UIColor.isDarkModeEnabled ? .dark : .light
         }
         textField.textColor = .sileoLabel
-        if UIColor.isDarkModeEnabled {
-            textField.backgroundColor = .sileoContentBackgroundColor
-        } else {
-            textField.backgroundColor = .sileoBackgroundColor
-        }
+        textField.backgroundColor = .clear
     }
     
     required init?(coder: NSCoder) {
@@ -54,7 +51,7 @@ class DepictionFormTextView: UITableViewCell {
     }
 }
 
-class InsetTextField: UITextField {
+class InsetTextField: SileoGlassTextField {
     
     override func textRect(forBounds bounds: CGRect) -> CGRect {
         bounds.insetBy(dx: 20, dy: 0)

@@ -70,7 +70,8 @@ class PackageListViewController: SileoScrollViewController, UIGestureRecognizerD
     
     private var canisterHeartbeat: Timer?
     
-    public var searchController = UISearchController(searchResultsController: nil)
+    public var searchController: UISearchController = SileoSearchController(searchResultsController: nil)
+    private var expandingSearch: SileoExpandingSearchView?
     private var prevSearchText: String?
     
     private let searchingQueue = DispatchQueue(label: "Sileo.PackageList.Searching", qos: .userInitiated)
@@ -91,9 +92,7 @@ class PackageListViewController: SileoScrollViewController, UIGestureRecognizerD
     
     @objc func updateSileoColors() {
         self.statusBarStyle = .default
-        if let textField = searchController.searchBar.value(forKey: "searchField") as? UITextField {
-            textField.textColor = .sileoLabel
-        }
+        searchController.searchBar.searchTextField.textColor = .sileoLabel
     }
     
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
@@ -119,6 +118,7 @@ class PackageListViewController: SileoScrollViewController, UIGestureRecognizerD
     
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        expandingSearch?.closeSearch()
         self.navigationController?.navigationBar._hidesShadow = false
         
         guard let visibleCells = collectionView?.visibleCells else {
@@ -160,11 +160,13 @@ class PackageListViewController: SileoScrollViewController, UIGestureRecognizerD
         }
         
         if showWishlist {
-            let exportBtn = UIBarButtonItem(title: String(localizationKey: "Export"), style: .plain, target: self, action: #selector(self.exportButtonClicked(_:)))
-            self.navigationItem.leftBarButtonItem = exportBtn
-            
-            let wishlistBtn = UIBarButtonItem(title: String(localizationKey: "Wishlist"), style: .plain, target: self, action: #selector(self.showWishlist(_:)))
-            self.navigationItem.rightBarButtonItem = wishlistBtn
+            let exportButton = SileoGlassButton()
+            exportButton.usesGlassForeground = true
+            exportButton.glassInsets = .init(top: 6, leading: 18, bottom: 6, trailing: 18)
+            exportButton.usesNavigationBarSizing = true
+            exportButton.setTitle(String(localizationKey: "Export"), for: .normal)
+            exportButton.addTarget(self, action: #selector(exportButtonClicked(_:)), for: .touchUpInside)
+            self.navigationItem.leftBarButtonItem = SileoGlass.navigationItem(customView: exportButton)
         }
         
         if packagesLoadIdentifier.contains("--wishlist") {
@@ -173,6 +175,10 @@ class PackageListViewController: SileoScrollViewController, UIGestureRecognizerD
         
         if !localizableTitle.isEmpty {
             self.title = String(localizationKey: localizableTitle)
+        }
+        if showWishlist {
+            navigationItem.title = ""
+            navigationItem.largeTitleDisplayMode = .never
         }
         
         NotificationCenter.default.addObserver(self, selector: #selector(self.reloadData), name: PackageListManager.installChange, object: nil)
@@ -206,7 +212,29 @@ class PackageListViewController: SileoScrollViewController, UIGestureRecognizerD
         self.navigationController?.navigationBar.superview?.tag = WHITE_BLUR_TAG
         
         self.navigationItem.hidesSearchBarWhenScrolling = false
-        self.navigationItem.searchController = searchController
+        if showSearchField {
+            self.navigationItem.searchController = searchController
+        } else {
+            let search = SileoExpandingSearchView(placeholder: String(localizationKey: "Package_Search.Placeholder"))
+            let collapsedTitle = navigationItem.title
+            let searchItem = SileoGlass.navigationItem(customView: search)
+            searchItem.width = SileoGlass.navigationCapsuleHeight
+            search.onExpansionChanged = { [weak self] expanded in
+                self?.navigationItem.title = expanded ? "" : collapsedTitle
+            }
+            search.onTextChanged = { [weak self] text in
+                guard let self = self else { return }
+                self.searchController.searchBar.text = text
+                self.updateSearchResults(for: self.searchController)
+            }
+            search.onSearch = { [weak self] in
+                guard let self = self else { return }
+                self.searchBarSearchButtonClicked(self.searchController.searchBar)
+            }
+            expandingSearch = search
+            navigationItem.rightBarButtonItem = searchItem
+            navigationItem.largeTitleDisplayMode = .never
+        }
         self.definesPresentationContext = true
         
         var sbTextField: UITextField?
@@ -217,7 +245,7 @@ class PackageListViewController: SileoScrollViewController, UIGestureRecognizerD
         }
         sbTextField?.font = UIFont.systemFont(ofSize: 13)
         
-        let tapRecognizer = UITapGestureRecognizer(target: searchController.searchBar, action: #selector(UISearchBar.resignFirstResponder))
+        let tapRecognizer = UITapGestureRecognizer(target: self, action: #selector(endSearchEditing))
         tapRecognizer.cancelsTouchesInView = false
         tapRecognizer.delegate = self
         
@@ -231,7 +259,7 @@ class PackageListViewController: SileoScrollViewController, UIGestureRecognizerD
                                     forCellWithReuseIdentifier: "PackageListViewCellIdentifier")
         
             let flowLayout = collectionView.collectionViewLayout as? UICollectionViewFlowLayout
-            flowLayout?.sectionHeadersPinToVisibleBounds = true
+            flowLayout?.sectionHeadersPinToVisibleBounds = false
         
             collectionView.register(UINib(nibName: "PackageListHeader", bundle: nil),
                                     forSupplementaryViewOfKind: UICollectionView.elementKindSectionHeader,
@@ -268,6 +296,7 @@ class PackageListViewController: SileoScrollViewController, UIGestureRecognizerD
                 } else {
                     self.navigationController?.tabBarItem.badgeValue = nil
                 }
+                self.tabBarController?.tabBar.setNeedsLayout()
                 
                 self.updatePackageList()
             }
@@ -275,9 +304,14 @@ class PackageListViewController: SileoScrollViewController, UIGestureRecognizerD
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        searchController.searchBar.isFirstResponder ?? false
+        expandingSearch?.isSearchFocused ?? searchController.searchBar.searchTextField.isFirstResponder
     }
-    
+
+    @objc private func endSearchEditing() {
+        expandingSearch?.resignSearch()
+        searchController.searchBar.resignFirstResponder()
+    }
+
     func controller(package: Package) -> PackageActions {
         NSLog("SileoLog: NativePackageViewController=\(package.package), \(package.sourceRepo?.url), \(package.source)")
         return NativePackageViewController.viewController(for: package)
@@ -351,6 +385,7 @@ class PackageListViewController: SileoScrollViewController, UIGestureRecognizerD
                     self.navigationController?.tabBarItem.badgeValue = nil
                     UIApplication.shared.applicationIconBadgeNumber = 0
                 }
+                self.tabBarController?.tabBar.setNeedsLayout()
                 self.cachedInstalled = nil
                 self.searchCache = [:]
                 self.updatePackageList()
@@ -581,6 +616,7 @@ extension PackageListViewController: UICollectionViewDataSource {
         else {
             return UICollectionReusableView()
         }
+        headerView.usesGlassStyle = false
         switch findWhatFuckingSectionThisIs(indexPath.section) {
         case .canister:
             headerView.actionText = nil

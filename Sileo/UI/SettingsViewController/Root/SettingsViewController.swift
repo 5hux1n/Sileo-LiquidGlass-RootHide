@@ -11,6 +11,10 @@ import UIKit
 import Evander
 
 class SettingsViewController: BaseSettingsViewController, ThemeSelected {
+    private enum Section: Int, CaseIterable {
+        case paymentProviders, liquidGlass, themes, settings, about
+    }
+
     private var authenticatedProviders: [PaymentProvider] = Array()
     private var unauthenticatedProviders: [PaymentProvider] = Array()
     private var hasLoadedOnce: Bool = false
@@ -81,7 +85,7 @@ class SettingsViewController: BaseSettingsViewController, ThemeSelected {
             }
             
             DispatchQueue.main.async {
-                self.tableView.reloadSections(IndexSet(integersIn: 0...0), with: UITableView.RowAnimation.automatic)
+                self.tableView.reloadSections(IndexSet(integer: Section.paymentProviders.rawValue), with: UITableView.RowAnimation.automatic)
             }
         }
     }
@@ -89,18 +93,20 @@ class SettingsViewController: BaseSettingsViewController, ThemeSelected {
 
 extension SettingsViewController { // UITableViewDataSource
     override func numberOfSections(in tableView: UITableView) -> Int {
-        4
+        Section.allCases.count
     }
     
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        switch section {
-        case 0: // Payment Providers section
+        switch Section(rawValue: section) {
+        case .paymentProviders:
             return authenticatedProviders.count + unauthenticatedProviders.count + (hasLoadedOnce ? 0 : 1)
-        case 1: // Themes
+        case .liquidGlass:
+            return 1
+        case .themes:
             return 5
-        case 2:
+        case .settings:
             return 11
-        case 3: // About section
+        case .about:
             return 5
         default:
             return 0
@@ -108,8 +114,8 @@ extension SettingsViewController { // UITableViewDataSource
     }
     
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        switch indexPath.section {
-        case 0: // Payment Providers section
+        switch Section(rawValue: indexPath.section) {
+        case .paymentProviders:
             if indexPath.row < authenticatedProviders.count {
                 // Authenticated Provider
                 let style = UITableViewCell.CellStyle.subtitle
@@ -136,7 +142,12 @@ extension SettingsViewController { // UITableViewDataSource
                 return cell
             }
             return UITableViewCell()
-        case 1: // Translation Credit Section OR Settings section
+        case .liquidGlass:
+            let cell = self.reusableCell(withStyle: .default, reuseIdentifier: "LiquidGlassSettings")
+            cell.textLabel?.text = String(localizationKey: "Liquid_Glass_Adjustments")
+            cell.accessoryType = .disclosureIndicator
+            return cell
+        case .themes:
             switch indexPath.row {
             case 0:
                 let cell = ThemePickerCell(style: .default, reuseIdentifier: "SettingsCellIdentifier")
@@ -171,7 +182,7 @@ extension SettingsViewController { // UITableViewDataSource
             default:
                 fatalError("You done goofed")
             }
-        case 2:
+        case .settings:
             let cell = SettingsSwitchTableViewCell()
             switch indexPath.row {
             case 0:
@@ -221,7 +232,7 @@ extension SettingsViewController { // UITableViewDataSource
             }
             cell.sync()
             return cell
-        case 3: // About section
+        case .about:
             switch indexPath.row {
             case 0:
                 let cell = self.reusableCell(withStyle: .value1, reuseIdentifier: "CacheSizeIdenitifer")
@@ -258,14 +269,14 @@ extension SettingsViewController { // UITableViewDataSource
     }
         
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
-        if indexPath.row == 0 && indexPath.section == 1 {
+        if indexPath.row == 0 && indexPath.section == Section.themes.rawValue {
             themeExpanded = !themeExpanded
             tableView.beginUpdates()
             tableView.endUpdates()
         }
 
-        switch indexPath.section {
-        case 0: // Payment Providers section
+        switch Section(rawValue: indexPath.section) {
+        case .paymentProviders:
             if indexPath.row < authenticatedProviders.count {
                 // Authenticated Provider
                 let provider: PaymentProvider = authenticatedProviders[indexPath.row]
@@ -281,7 +292,10 @@ extension SettingsViewController { // UITableViewDataSource
                     }
                 }
             }
-        case 1:
+        case .liquidGlass:
+            let settings = SileoGlassTuningViewController(style: .grouped)
+            navigationController?.pushViewController(settings, animated: true)
+        case .themes:
             switch indexPath.row {
             case 1: self.presentAlderis() // Tint color selector
             case 2: SileoThemeManager.shared.resetTintColor() // Tint color reset
@@ -300,7 +314,7 @@ extension SettingsViewController { // UITableViewDataSource
                 self.navigationController?.pushViewController(menuSettingsVC, animated: true)
             default: break
             }
-        case 3: // About section
+        case .about:
             switch indexPath.row {
             case 0:
                 self.cacheClear()
@@ -325,14 +339,16 @@ extension SettingsViewController { // UITableViewDataSource
     }
     
     override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
-        switch section {
-        case 0: // Payment Providers section
+        switch Section(rawValue: section) {
+        case .paymentProviders:
             return String(localizationKey: "Settings_Payment_Provider_Heading")
-        case 1:
+        case .liquidGlass:
+            return String(localizationKey: "Liquid_Glass_Heading")
+        case .themes:
             return String(localizationKey: "Theme_Settings")
-        case 2: // Translation Credit Section OR Settings section
+        case .settings:
             return String(localizationKey: "Settings")
-        case 3: // About section
+        case .about:
             return String(localizationKey: "About")
         default:
             return nil
@@ -374,13 +390,13 @@ extension SettingsViewController { // UITableViewDataSource
     }
     
     override func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
-        if indexPath.row == 0 && indexPath.section == 1 {
+        if indexPath.row == 0 && indexPath.section == Section.themes.rawValue {
             return !themeExpanded ? 44 : 160
         }
         
         let auth = authenticatedProviders.count
         let unauth = unauthenticatedProviders.count
-        if indexPath.section == 0 && (indexPath.row < auth || indexPath.row - auth < unauth) {
+        if indexPath.section == Section.paymentProviders.rawValue && (indexPath.row < auth || indexPath.row - auth < unauth) {
             return 54
         }
         return super.tableView(tableView, heightForRowAt: indexPath)

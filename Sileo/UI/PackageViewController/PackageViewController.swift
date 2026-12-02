@@ -32,10 +32,6 @@ class PackageViewController: SileoViewController, PackageQueueButtonDataProvider
     @IBOutlet private var downloadButton: PackageQueueButton!
     private var navBarDownloadButton: PackageQueueButton?
     private var packageNavBarIconView: PackageIconView?
-    private var shareButton: UIButton?
-
-    private var navBarShareButtonItem: UIBarButtonItem?
-    private var navBarDownloadButtonItem: UIBarButtonItem?
 
     private var depictionView: DepictionBaseView?
     private var depictionFooterView: DepictionBaseView?
@@ -60,6 +56,41 @@ class PackageViewController: SileoViewController, PackageQueueButtonDataProvider
 
     private var allowNavbarUpdates = false
     private var currentNavBarOpacity = CGFloat(0)
+    private var collapsedHeaderOffset: CGFloat {
+        let collapsed = splitViewController?.isCollapsed ?? false
+        let navController = collapsed ? (splitViewController?.viewControllers[0] as? UINavigationController) : self.navigationController
+        guard downloadButton.window != nil, !downloadButton.bounds.isEmpty else {
+            return max(0, 156 - UIApplication.shared.statusBarFrame.height)
+        }
+        let headerActionFrame = downloadButton.convert(downloadButton.bounds, to: view)
+        let navBar = navController?.navigationBar
+        let navBarBottom = navBar.map { bar in
+            bar.isHidden ? view.safeAreaInsets.top : bar.convert(bar.bounds, to: view).maxY
+        } ?? view.safeAreaInsets.top
+        return max(0, scrollView.contentOffset.y + headerActionFrame.maxY - navBarBottom + 1)
+    }
+
+    private func updatePackageNavigationAction(navController: UINavigationController?) {
+        let visibleFrame = scrollView.convert(scrollView.bounds, to: view).intersection(view.bounds)
+        let navBar = navController?.navigationBar
+        let navBarBottom = navBar.map { bar in
+            bar.isHidden ? view.safeAreaInsets.top : bar.convert(bar.bounds, to: view).maxY
+        } ?? view.safeAreaInsets.top
+        let unobscuredFrame = CGRect(x: visibleFrame.minX,
+                                     y: max(visibleFrame.minY, navBarBottom),
+                                     width: visibleFrame.width,
+                                     height: max(0, visibleFrame.maxY - max(visibleFrame.minY, navBarBottom)))
+        let headerActionFrame = downloadButton.convert(downloadButton.bounds, to: view)
+        let hasGeometry = downloadButton.window != nil && !downloadButton.bounds.isEmpty &&
+            !visibleFrame.isEmpty && !unobscuredFrame.isEmpty
+        let headerActionIsVisible = hasGeometry && unobscuredFrame.contains(headerActionFrame)
+        let showPackageAction = hasGeometry
+            ? !headerActionIsVisible
+            : scrollView.contentOffset.y >= max(0, collapsedHeaderOffset - 23)
+
+        navBarDownloadButton?.showsShareAction = !showPackageAction
+        packageNavBarIconView?.alpha = showPackageAction ? 1 : 0
+    }
     
     private func parseNativeDepiction(_ data: Data, host: String, failureCallback: (() -> Void)?) {
         guard let rawJSON = try? JSONSerialization.jsonObject(with: data, options: []),
@@ -162,22 +193,19 @@ class PackageViewController: SileoViewController, PackageQueueButtonDataProvider
         downloadButton.viewControllerForPresentation = self
         
         let navBarDownloadButton = PackageQueueButton()
+        navBarDownloadButton.usesCircularAppearance = true
+        navBarDownloadButton.glassRegion = .packageDetails
+        navBarDownloadButton.showsShareAction = true
         navBarDownloadButton.viewControllerForPresentation = self
+        navBarDownloadButton.onTapOverride = { [weak self, weak navBarDownloadButton] sender in
+            guard let self = self, navBarDownloadButton?.showsShareAction == true else { return false }
+            self.sharePackage(sender)
+            return true
+        }
         self.navBarDownloadButton = navBarDownloadButton
 
-        let shareButton = UIButton(type: .custom)
-        shareButton.setImage(UIImage(named: "More"), for: .normal)
-        shareButton.addTarget(self, action: #selector(PackageViewController.sharePackage), for: .touchUpInside)
-        shareButton.accessibilityIgnoresInvertColors = true
-        self.shareButton = shareButton
-
-        navBarDownloadButton.alpha = 0
-
-        navBarDownloadButtonItem = UIBarButtonItem(customView: navBarDownloadButton)
-        let navBarShareButtonItem = UIBarButtonItem(customView: shareButton)
-        self.navBarShareButtonItem = navBarShareButtonItem
-
-        self.navigationItem.rightBarButtonItems = [navBarShareButtonItem]
+        navBarDownloadButton.accessibilityIgnoresInvertColors = true
+        self.navigationItem.rightBarButtonItem = SileoGlass.navigationItem(customView: navBarDownloadButton)
 
         let packageNavBarIconViewController = UIView(frame: CGRect(origin: .zero, size: CGSize(width: 50, height: 32)))
 
@@ -190,10 +218,13 @@ class PackageViewController: SileoViewController, PackageQueueButtonDataProvider
         self.navigationItem.titleView = packageNavBarIconViewController
 
         if self.isPresentedModally {
-            self.navigationItem.leftBarButtonItem = UIBarButtonItem(title: String(localizationKey: "Done"),
-                                                                    style: .done,
-                                                                    target: self,
-                                                                    action: #selector(PackageViewController.dismissImmediately))
+            let doneButton = SileoGlassButton()
+            doneButton.usesGlassForeground = true
+            doneButton.glassInsets = .init(top: 6, leading: 18, bottom: 6, trailing: 18)
+            doneButton.usesNavigationBarSizing = true
+            doneButton.setTitle(String(localizationKey: "Done"), for: .normal)
+            doneButton.addTarget(self, action: #selector(PackageViewController.dismissImmediately), for: .touchUpInside)
+            self.navigationItem.leftBarButtonItem = SileoGlass.navigationItem(customView: doneButton)
             
             NotificationCenter.default.addObserver(self,
                                                    selector: #selector(PackageViewController.dismissImmediately),
@@ -533,11 +564,8 @@ class PackageViewController: SileoViewController, PackageQueueButtonDataProvider
         depictionBackgroundShadow.frame = headerBackgroundFrame
 
         // doing the magic on the nav bar "GET" button and package icon
-        let downloadButtonPos = downloadButton.convert(downloadButton.bounds, to: scrollView)
-        let container = CGRect(origin: CGPoint(x: scrollView.contentOffset.x,
-                                               y: scrollView.contentOffset.y + 106 - UIApplication.shared.statusBarFrame.height),
-                               size: scrollView.frame.size)
-        // TLDR: magic starts when scrolling out the lower half of the button so we don't have duplicated button too early
+        // Keep the same circular control in place and change its action only when the
+        // package header has fully collapsed; this avoids a gap between two nav items.
         var navBarAlphaOffset = scrollView.contentOffset.y * 1.75 / depictionHeaderImageViewHeight.constant
         if depictionHeaderImageViewHeight.constant == 0 {
             navBarAlphaOffset = 0
@@ -549,25 +577,12 @@ class PackageViewController: SileoViewController, PackageQueueButtonDataProvider
             navBarAlphaOffset = 0
         }
 
-        FRUIView.animate(withDuration: 0.3) {
-            self.shareButton?.alpha = 1 - navBarAlphaOffset
-
-            if (self.shareButton?.alpha ?? 0) > 0 {
-                self.packageNavBarIconView?.alpha = 0
-            } else {
-                self.packageNavBarIconView?.alpha = downloadButtonPos.intersects(container) ? 0 : 1
-            }
-            self.navBarDownloadButton?.customAlpha = self.packageNavBarIconView?.alpha ?? 0
-
-            if let navBarDownloadButtonItem = self.navBarDownloadButtonItem,
-                let navBarShareButtonItem = self.navBarShareButtonItem {
-                if (self.shareButton?.alpha ?? 0) > 0 {
-                    self.navigationItem.rightBarButtonItems = [navBarShareButtonItem]
-                } else {
-                    self.navigationItem.rightBarButtonItems = [navBarDownloadButtonItem]
-                }
-            }
+        let collapsed = splitViewController?.isCollapsed ?? false
+        let navController = collapsed ? (splitViewController?.viewControllers[0] as? UINavigationController) : self.navigationController
+        if allowNavbarUpdates {
+            navController?.setNavigationBarHidden(false, animated: true)
         }
+        updatePackageNavigationAction(navController: navController)
 
         scrollView.scrollIndicatorInsets.top = max(headerBounds.maxY - scrollView.contentOffset.y, self.view.safeAreaInsets.top)
 
@@ -575,9 +590,6 @@ class PackageViewController: SileoViewController, PackageQueueButtonDataProvider
             return
         }
         
-        let collapsed = splitViewController?.isCollapsed ?? false
-        let navController = collapsed ? (splitViewController?.viewControllers[0] as? UINavigationController) : self.navigationController
-        navController?.setNavigationBarHidden(false, animated: true)
         if navBarAlphaOffset < 1 {
             var tintColor = UINavigationBar.appearance().tintColor
             if let color = self.depictionView?.tintColor {
@@ -622,12 +634,13 @@ class PackageViewController: SileoViewController, PackageQueueButtonDataProvider
         // This is the spring effect on scrolling (aka step to start or step to after header
         // 113 = header imageView height - nav bar height and 56 is simply for setitng the step boundary, aka halfway
         // if you don't like this, we can implement the variables from above, instead, but imo it's a waste of time
-        let scrollViewOffset = scrollView.contentOffset.y + UIApplication.shared.statusBarFrame.height
-        
-        if scrollViewOffset < 66 {
+        let collapsedOffset = collapsedHeaderOffset
+        let scrollViewOffset = scrollView.contentOffset.y
+
+        if scrollViewOffset < collapsedOffset * 0.45 {
             scrollView.setContentOffset(.zero, animated: true)
-        } else if scrollViewOffset > 66 && scrollViewOffset < 133 {
-            scrollView.setContentOffset(CGPoint(x: 0, y: 156 - UIApplication.shared.statusBarFrame.height), animated: true)
+        } else if scrollViewOffset < collapsedOffset * 0.85 {
+            scrollView.setContentOffset(CGPoint(x: 0, y: collapsedOffset), animated: true)
         }
     }
 
@@ -661,16 +674,19 @@ class PackageViewController: SileoViewController, PackageQueueButtonDataProvider
         self.view.updateConstraintsIfNeeded()
 
         scrollView.contentSize = CGSize(width: scrollView.contentSize.width, height: contentViewHeight.constant)
+        let collapsed = splitViewController?.isCollapsed ?? false
+        let navController = collapsed ? (splitViewController?.viewControllers[0] as? UINavigationController) : self.navigationController
+        updatePackageNavigationAction(navController: navController)
         DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(200)) {
             self.scrollViewDidScroll(self.scrollView)
         }
     }
 
     @objc func sharePackage(_ sender: Any?) {
-        guard let package = self.package,
-            let shareButton = self.shareButton else {
+        guard let package = self.package else {
             return
         }
+        let shareButton = (sender as? UIView) ?? navBarDownloadButton ?? view
         
         let sharePopup = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
         let shareAction = UIAlertAction(title: String(localizationKey: "Package_Share_Action"), style: .default) { _ in

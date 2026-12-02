@@ -17,6 +17,36 @@ class PackageQueueButton: PackageButton {
     static let actionPerformedNotification = Notification.Name("actionPerformedNotification")
 
     public weak var viewControllerForPresentation: UIViewController?
+    var showsShareAction = false {
+        didSet {
+            guard usesCircularAppearance, showsShareAction != oldValue else { return }
+            setTitle(nil, for: .normal)
+            let image = showsShareAction
+                ? UIImage(systemName: "ellipsis")
+                : UIImage(systemName: "tray.and.arrow.down")
+            setPreferredSymbolConfiguration(.init(pointSize: 17, weight: .semibold), forImageIn: .normal)
+            setImage(image, for: .normal)
+            accessibilityLabel = showsShareAction ? "More options" : currentActionTitle
+            versionPromptGesture?.isEnabled = !showsShareAction
+            updateEnabledState()
+        }
+    }
+    var onTapOverride: ((Any?) -> Bool)?
+    var usesCircularAppearance = false {
+        didSet {
+            guard usesCircularAppearance, !oldValue else { return }
+            minimumWidthConstraint?.isActive = false
+            usesNavigationBarSizing = true
+            widthAnchor.constraint(equalToConstant: SileoGlass.navigationCapsuleHeight).isActive = true
+            glassEnabled = true
+            glassProminent = false
+            glassInsets = .init(top: 8, leading: 8, bottom: 8, trailing: 8)
+            usesGlassForeground = true
+            NoAnimation = true
+            updateInfo()
+        }
+    }
+
     public var package: Package? {
         didSet {
             DispatchQueue.main.async {
@@ -41,6 +71,16 @@ class PackageQueueButton: PackageButton {
     public var overrideTitle: String = ""
     
     private var installedPackage: Package?
+    private var currentActionTitle = ""
+    private weak var versionPromptGesture: UILongPressGestureRecognizer?
+
+    private func updateEnabledState() {
+        // The menu remains available while an install queue is running. The package
+        // action itself stays disabled until the running queue has finished.
+        guard let package = package else { isEnabled = false; return }
+        let hasAction = package.isProvisional == true || package.fromStatusFile || package.sourceRepo != nil || package.local_deb != nil
+        isEnabled = showsShareAction || (hasAction && !DownloadManager.shared.queueRunning)
+    }
     
     override func setup() {
         super.setup()
@@ -58,6 +98,8 @@ class PackageQueueButton: PackageButton {
         
         let longPressGesture = UILongPressGestureRecognizer(target: self, action: #selector(PackageQueueButton.showVersionPrompt(_:)))
         self.addGestureRecognizer(longPressGesture)
+        versionPromptGesture = longPressGesture
+        longPressGesture.isEnabled = !showsShareAction
     }
 
     @objc func showVersionPrompt(_ sender: Any?) {
@@ -149,13 +191,13 @@ class PackageQueueButton: PackageButton {
             self.isEnabled = false
             return
         }
+        defer { updateEnabledState() }
 
         if package.isProvisional ?? false {
             self.updateButton(title: String(localizationKey: "Add_Source.Title"))
             return
         } else if !package.fromStatusFile && package.sourceRepo==nil && package.local_deb==nil {
             self.updateButton(title: String(localizationKey: "Package_Get_Action"))
-            self.isEnabled = false
             return
         }
         
@@ -174,14 +216,24 @@ class PackageQueueButton: PackageButton {
             self.updateButton(title: price)
         } else {
             self.updateButton(title: String(localizationKey: "Package_Get_Action"))
-            self.isProminent = true
         }
         
-        self.isEnabled = !DownloadManager.shared.queueRunning
     }
     
     func updateButton(title: String) {
-        self.setTitle(title.uppercased(), for: .normal)
+        currentActionTitle = title
+        accessibilityLabel = showsShareAction ? "More options" : title
+        if usesCircularAppearance {
+            setTitle(nil, for: .normal)
+            let image = showsShareAction
+                ? UIImage(systemName: "ellipsis")
+                : UIImage(systemName: "tray.and.arrow.down")
+            setPreferredSymbolConfiguration(.init(pointSize: 17, weight: .semibold), forImageIn: .normal)
+            setImage(image, for: .normal)
+            updateStyle()
+        } else {
+            self.setTitle(title.uppercased(), for: .normal)
+        }
     }
     
     func actionItems() -> [CSActionItem] {
@@ -266,7 +318,7 @@ class PackageQueueButton: PackageButton {
         // sometimes self.window may be nil if QueueButton os not being shown
         //if let tabBarController = self.window?.rootViewController as? UITabBarController,
         if let tabBarController = TabBarController.singleton,
-            let sourcesSVC = tabBarController.viewControllers?[2] as? UISplitViewController,
+            let sourcesSVC = tabBarController.sourcesSplitViewController,
               let sourcesNavNV = sourcesSVC.viewControllers[0] as? SileoNavigationController {
               tabBarController.selectedViewController = sourcesSVC
               if let sourcesVC = sourcesNavNV.viewControllers[0] as? SourcesViewController {
@@ -367,6 +419,7 @@ class PackageQueueButton: PackageButton {
     }
     
     @objc func buttonTapped(_ sender: Any?) {
+        if onTapOverride?(sender) == true { return }
         guard let package = self.package else {
             return
         }

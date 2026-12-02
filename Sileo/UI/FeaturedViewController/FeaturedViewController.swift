@@ -10,7 +10,9 @@ import Foundation
 import Evander
 
 final class FeaturedViewController: SileoViewController, UIScrollViewDelegate, FeaturedViewDelegate {
+    private static let avatarInset: CGFloat = 2
     private var profileButton: UIButton?
+    private let profileImageView = UIImageView()
     @IBOutlet var scrollView: UIScrollView?
     @IBOutlet var activityIndicatorView: UIActivityIndicatorView?
     var featuredView: FeaturedBaseView?
@@ -20,7 +22,8 @@ final class FeaturedViewController: SileoViewController, UIScrollViewDelegate, F
         super.viewDidLoad()
 
         self.title = String(localizationKey: "Featured_Page")
-        self.navigationController?.tabBarItem._setInternalTitle(String(localizationKey: "Featured_Page"))
+        navigationItem.titleView = SileoGlassTitleView(title: String(localizationKey: "Featured_Page"))
+        self.navigationController?.tabBarItem.title = String(localizationKey: "Featured_Page")
         
         self.setupProfileButton()
         
@@ -39,95 +42,6 @@ final class FeaturedViewController: SileoViewController, UIScrollViewDelegate, F
         }, completion: { _ in
             self.activityIndicatorView?.isHidden = true
         })
-        
-        let canisterURL = URL(string: "https://api.canister.me/v2/")!
-        EvanderNetworking.request(url: canisterURL, type: [String: Any].self) { _, _, _, dict in
-            guard let dict = dict,
-                  let data = dict["data"] as? [String: Any],
-                  let info = data["reference"] as? [String: Any],
-                  let privacy_policy = info["privacy_policy"] as? String,
-                  let privacyURL = URL(string: privacy_policy)  else {
-                return
-            }
-            let changedDate = info["privacy_updated"] as? String
-            if UserDefaults.standard.object(forKey: "CanisterIngest") == nil || changedDate != UserDefaults.standard.string(forKey: "CanisterUpdateDate") {
-                UserDefaults.standard.setValue(changedDate, forKey: "CanisterUpdateDate")
-                DispatchQueue.main.async { [self] in
-                    let vc = PrivacyViewController.viewController(privacyLink: privacyURL)
-                    self.present(vc, animated: true)
-                }
-            }
-        }
-        
-        #if targetEnvironment(simulator) || TARGET_SANDBOX
-        #else
-        DispatchQueue.global(qos: .utility).asyncAfter(deadline: DispatchTime.now() + .milliseconds(500)) {
-            if #available(iOS 13, *) {
-                
-            } else {
-                let (status, output, _) = spawnAsRoot(args: [CommandPath.whoami])
-                if status != 0 || output != "root\n" {
-                    DispatchQueue.main.sync {
-                        let alertController = UIAlertController(title: String(localizationKey: "Installation_Error.Title", type: .error),
-                                                                message: "\(String(localizationKey: "Installation_Error.Body", type: .error))\n Output = \(output)\n Status = \(status)",
-                                                                preferredStyle: .alert)
-                        self.present(alertController, animated: true, completion: nil)
-                    }
-                    return
-                }
-            }
-            
-            PackageListManager.shared.initWait()
-            
-            var foundBroken = false
-            var fixableStatus : [pkgstatus] = [.unpacked, .halfconfigured, .triggersawaited, .triggerspending];
-            for package in PackageListManager.shared.installedPackages.values {
-                if package.eFlag == .ok && fixableStatus.contains(package.status) {
-                    foundBroken = true
-                    break
-                }
-            }
-            
-            if (DpkgWrapper.dpkgInterrupted() || foundBroken) && !UserDefaults.standard.bool(forKey: "uicacheRequired")
-            {
-                DispatchQueue.main.sync {
-                    let alertController = UIAlertController(title: String(localizationKey: "FixingDpkg.Title", type: .error),
-                                                            message: String(localizationKey: "FixingDpkg.Body", type: .error),
-                                                            preferredStyle: .alert)
-                    self.present(alertController, animated: true, completion: nil)
-                }
-                
-                DispatchQueue.global(qos: .default).async {
-                    let (status, output, errorOutput) = spawnAsRoot(args: [CommandPath.dpkg, "--configure", "-a"])
-                    PackageListManager.shared.reloadInstalled()
-                    DownloadManager.shared.reloadData(recheckPackages: true)
-                    DispatchQueue.main.async {
-                        self.dismiss(animated: true) {
-                            if status != 0 {
-                                let errorAttrs = [NSAttributedString.Key.foregroundColor: Dusk.errorColor]
-                                let errorString = NSMutableAttributedString(string: errorOutput, attributes: errorAttrs)
-                                
-                                let stringAttrs = [NSAttributedString.Key.foregroundColor: Dusk.foregroundColor]
-                                let mutableAttributedString = NSMutableAttributedString(string: output, attributes: stringAttrs)
-                                mutableAttributedString.append(NSAttributedString(string: "\n"))
-                                mutableAttributedString.append(errorString)
-                                
-                                let errorsVC = SourcesErrorsViewController(nibName: "SourcesErrorsViewController", bundle: nil)
-                                errorsVC.attributedString = mutableAttributedString
-                                
-                                let navController = UINavigationController(rootViewController: errorsVC)
-                                navController.navigationBar.barStyle = .blackTranslucent
-                                navController.modalPresentationStyle = .formSheet
-                                self.present(navController, animated: true, completion: nil)
-                            }
-                        }
-                    }
-                }
-            } else {
-                DownloadManager.shared.reloadData(recheckPackages: true)
-            }
-        }
-        #endif
     }
     
     private var userAgent: String {
@@ -295,9 +209,7 @@ final class FeaturedViewController: SileoViewController, UIScrollViewDelegate, F
     }
     
     @objc private func updatePicture() {
-        if let button = self.profileButton {
-            self.profileButton = setPicture(button)
-        }
+        updateProfileImage()
     }
     
     private func windowCheck() {
@@ -314,47 +226,47 @@ final class FeaturedViewController: SileoViewController, UIScrollViewDelegate, F
         }
     }
     
-    func setPicture(_ button: UIButton) -> UIButton {
-        button.heightAnchor.constraint(equalToConstant: 40).isActive = true
-        button.widthAnchor.constraint(equalToConstant: 40).isActive = true
+    private func updateProfileImage() {
+        profileImageView.image = UIImage(named: "User")?.withRenderingMode(.alwaysTemplate)
         if UserDefaults.standard.bool(forKey: "iCloudProfile", fallback: true),
-            let image = ICloudPFPHandler.refreshiCloudPicture({ image in
+            let image = ICloudPFPHandler.refreshiCloudPicture({ [weak self] image in
                 DispatchQueue.main.async {
                     if UserDefaults.standard.bool(forKey: "iCloudProfile", fallback: true) {
-                        button.setImage(image, for: .normal)
+                        self?.profileImageView.image = image
                     }
                 }
             }) {
-                button.setImage(image, for: .normal)
-        } else {
-            button.setImage(UIImage(named: "User")?.withRenderingMode(.alwaysTemplate), for: .normal)
+            profileImageView.image = image
         }
-        button.tintColor = .tintColor
-        windowCheck()
-        return button
     }
     
     func setupProfileButton() {
-        let profileButton = setPicture(UIButton())
+        let size = SileoGlass.navigationCapsuleHeight
+        let profileButton = SileoGlassButton(frame: CGRect(x: 0, y: 0, width: size, height: size))
+        profileButton.usesNavigationBarSizing = true
+        profileButton.tintColor = .tintColor
+        let avatarSize = size - Self.avatarInset * 2
+        profileImageView.translatesAutoresizingMaskIntoConstraints = false
+        profileImageView.contentMode = .scaleAspectFill
+        profileImageView.layer.cornerRadius = avatarSize / 2
+        profileImageView.clipsToBounds = true
+        profileImageView.isUserInteractionEnabled = false
+        profileButton.addSubview(profileImageView)
+        NSLayoutConstraint.activate([
+            profileButton.widthAnchor.constraint(equalToConstant: size),
+            profileImageView.widthAnchor.constraint(equalToConstant: avatarSize),
+            profileImageView.heightAnchor.constraint(equalToConstant: avatarSize),
+            profileImageView.centerXAnchor.constraint(equalTo: profileButton.centerXAnchor),
+            profileImageView.centerYAnchor.constraint(equalTo: profileButton.centerYAnchor)
+        ])
+        updateProfileImage()
+        windowCheck()
         
         profileButton.addTarget(self, action: #selector(FeaturedViewController.showProfile(_:)), for: .touchUpInside)
+        profileButton.accessibilityLabel = String(localizationKey: "Settings")
         profileButton.accessibilityIgnoresInvertColors = true
         
-        profileButton.layer.cornerRadius = 20
-        profileButton.clipsToBounds = true
-        profileButton.translatesAutoresizingMaskIntoConstraints = false
-        
-        if let navigationBar = self.navigationController?.navigationBar {
-            navigationBar.addSubview(profileButton)
-            if UIView.userInterfaceLayoutDirection(for: self.view.semanticContentAttribute) == .rightToLeft {
-                profileButton.leftAnchor.constraint(equalTo: navigationBar.leftAnchor, constant: 16).isActive = true
-            } else {
-                profileButton.rightAnchor.constraint(equalTo: navigationBar.rightAnchor, constant: -16).isActive = true
-            }
-            NSLayoutConstraint.activate([
-                profileButton.bottomAnchor.constraint(equalTo: navigationBar.bottomAnchor, constant: -12)
-            ])
-        }
+        navigationItem.rightBarButtonItem = SileoGlass.navigationItem(customView: profileButton)
         self.profileButton = profileButton
     }
     
@@ -367,30 +279,6 @@ final class FeaturedViewController: SileoViewController, UIScrollViewDelegate, F
     public func showPackage(_ package: Package?) {
         guard let package = package else { return }
         self.navigationController?.pushViewController(NativePackageViewController.viewController(for: package), animated: true)
-    }
-    
-    func moveAndResizeProfile(height: CGFloat) {
-        let delta = height - 44
-        let heightDifferenceBetweenStates: CGFloat = 96.5 - 44
-        let coeff = delta / heightDifferenceBetweenStates
-        
-        let factor: CGFloat = 32.0/40.0
-        
-        let scale = min(1.0, coeff * (1.0 - factor) + factor)
-        
-        let sizeDiff = 40.0 * (1.0 - factor)
-        let maxYTranslation = 12.0 - 6.0 + sizeDiff
-        let yTranslation = max(0, min(maxYTranslation, (maxYTranslation - coeff * (6.0 + sizeDiff))))
-        
-        let xTranslation = max(0, sizeDiff - coeff * sizeDiff)
-        profileButton?.transform = CGAffineTransform(scaleX: scale, y: scale).translatedBy(x: xTranslation, y: yTranslation)
-    }
-    
-    func scrollViewDidScroll(_ scrollView: UIScrollView) {
-        guard let height = self.navigationController?.navigationBar.frame.height else {
-            return
-        }
-        self.moveAndResizeProfile(height: height)
     }
     
     func subviewHeightChanged() {

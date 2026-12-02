@@ -12,23 +12,22 @@ import Evander
 
 class DownloadsTableViewController: SileoViewController {
     @IBOutlet private var footerView: UIView?
-    @IBOutlet private var clearButton: UIButton? //clear queue button
-    @IBOutlet private var confirmButton: UIButton?
+    @IBOutlet private var clearButton: SileoGlassButton?
+    @IBOutlet private var confirmButton: SileoGlassButton?
     @IBOutlet private var footerViewHeight: NSLayoutConstraint?
     @IBOutlet private var tableView: UITableView?
     
     @IBOutlet private var detailsView: UIView?
     @IBOutlet private var detailsTextView: UITextView?
     @IBOutlet private var completeButton: DownloadConfirmButton?
-    @IBOutlet private var showDetailsButton: UIButton?
-    @IBOutlet private var hideDetailsButton: DownloadConfirmButton?
+    @IBOutlet private var showDetailsButton: SileoGlassButton?
+    @IBOutlet private var hideDetailsButton: SileoGlassButton?
     @IBOutlet private var completeLaterButton: DownloadConfirmButton?
-    @IBOutlet private var doneToTop: NSLayoutConstraint?
-    @IBOutlet private var laterHeight: NSLayoutConstraint?
     @IBOutlet private var cancelDownload: DownloadConfirmButton?
     
     private var transitionController = false
     private var statusBarView: UIView?
+    private var detailsHeaderButton: SileoGlassButton?
     
     private var upgrades: [DownloadPackage] = []
     private var installations: [DownloadPackage] = []
@@ -43,6 +42,7 @@ class DownloadsTableViewController: SileoViewController {
     private var isInstalling = false
     private var isDownloading = false
     private var isFinishedInstalling = false
+    private var canCompleteLater = false
     
     private var returnButtonAction: APTWrapper.FINISH = .back
     private var refreshSileo = false
@@ -106,7 +106,15 @@ class DownloadsTableViewController: SileoViewController {
             self.tableView?.contentInset = UIEdgeInsets(top: 43, left: 0, bottom: 0, right: 0)
         }
         
-        confirmButton?.layer.cornerRadius = 10
+        let downloadControls: [SileoGlassButton?] = [
+            confirmButton, clearButton, showDetailsButton, hideDetailsButton,
+            completeLaterButton, completeButton, cancelDownload
+        ]
+        for button in downloadControls.compactMap({ $0 }) {
+            button.glassRegion = .downloadQueue
+        }
+        confirmButton?.glassForegroundColor = .tintColor
+        clearButton?.glassForegroundColor = .systemRed
         
         confirmButton?.setTitle(String(localizationKey: "Queue_Confirm_Button"), for: .normal)
         clearButton?.setTitle(String(localizationKey: "Queue_Clear_Button"), for: .normal)
@@ -116,9 +124,20 @@ class DownloadsTableViewController: SileoViewController {
         hideDetailsButton?.setTitle(String(localizationKey: "Hide_Install_Details"), for: .normal)
         cancelDownload?.setTitle(String(localizationKey: "Queue_Cancel_Downloads"), for: .normal)
         
-        completeButton?.layer.cornerRadius = 10
-        completeLaterButton?.layer.cornerRadius = 10
-        hideDetailsButton?.layer.cornerRadius = 10
+        detailsView?.overrideUserInterfaceStyle = .dark
+        let footerButtons: [SileoGlassButton?] = [showDetailsButton, hideDetailsButton, completeLaterButton, completeButton]
+        for button in footerButtons.compactMap({ $0 }) {
+            button.glassProminent = false
+            button.usesGlassForeground = true
+            button.glassFont = .systemFont(ofSize: 16, weight: .semibold)
+        }
+        cancelDownload?.glassProminent = false
+        cancelDownload?.glassForegroundColor = .systemRed
+        cancelDownload?.glassFont = .systemFont(ofSize: 16, weight: .semibold)
+        for button in [completeLaterButton, completeButton].compactMap({ $0 }) {
+            button.wrapsGlassTitle = true
+            button.glassInsets = .init(top: 4, leading: 8, bottom: 4, trailing: 8)
+        }
         cancelDownload?.layer.cornerRadius = 10
         showDetailsButton?.isHidden = true
         
@@ -132,36 +151,69 @@ class DownloadsTableViewController: SileoViewController {
         cancelDownload?.tintAdjustmentMode = .normal
         
         tableView?.register(DownloadsTableViewCell.self, forCellReuseIdentifier: "DownloadsTableViewCell")
+
+        let headerButtonSize: CGFloat = 38
+        let headerButton = SileoGlassButton(frame: CGRect(x: 0, y: 0, width: headerButtonSize, height: headerButtonSize))
+        headerButton.glassRegion = .navigation
+        headerButton.usesGlassForeground = true
+        headerButton.glassProminent = false
+        headerButton.glassInsets = .init(top: 8, leading: 8, bottom: 8, trailing: 8)
+        let ellipsisConfig = UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold)
+        headerButton.setImage(UIImage(systemName: "ellipsis", withConfiguration: ellipsisConfig), for: .normal)
+        headerButton.accessibilityLabel = String(localizationKey: "Show_Install_Details")
+        headerButton.tintAdjustmentMode = .normal
+        headerButton.addTarget(self, action: #selector(showDetails(_:)), for: .touchUpInside)
+        headerButton.isHidden = true
+        view.addSubview(headerButton)
+        detailsHeaderButton = headerButton
         
         self.reloadData()
+    }
+
+    public override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        if let closeButton = TabBarController.singleton?.popupContentView.popupCloseButton {
+            closeButton.isHidden = false
+            closeButton.superview?.bringSubviewToFront(closeButton)
+        }
+        if let detailsHeaderButton = detailsHeaderButton {
+            view.bringSubviewToFront(detailsHeaderButton)
+        }
     }
     
     public override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         
-        guard let tableView = self.tableView,
-            let clearButton = self.clearButton,
-            let confirmButton = self.confirmButton,
-            let statusBarView = self.statusBarView else {
+        guard let tableView = self.tableView, let statusBarView = self.statusBarView else {
                 return
         }
         
         statusBarView.frame = CGRect(origin: .zero, size: CGSize(width: self.view.bounds.width, height: tableView.safeAreaInsets.top))
-        
-        clearButton.tintColor = confirmButton.tintColor
-        clearButton.isHighlighted = confirmButton.isHighlighted
-        confirmButton.tintColor = UINavigationBar.appearance().tintColor
-        confirmButton.isHighlighted = confirmButton.isHighlighted
-        completeButton?.tintColor = UINavigationBar.appearance().tintColor
-        completeButton?.isHighlighted = completeButton?.isHighlighted ?? false
-        cancelDownload?.tintColor = UINavigationBar.appearance().tintColor
-        cancelDownload?.isHighlighted = completeButton?.isHighlighted ?? false
-        completeLaterButton?.tintColor = .clear
-        completeLaterButton?.isHighlighted = completeLaterButton?.isHighlighted ?? false
-        completeLaterButton?.setTitleColor(UINavigationBar.appearance().tintColor, for: .normal)
- 
-        hideDetailsButton?.tintColor = UINavigationBar.appearance().tintColor
-        hideDetailsButton?.isHighlighted = hideDetailsButton?.isHighlighted ?? false
+        layoutDetailsHeaderButton()
+    }
+
+    private func layoutDetailsHeaderButton() {
+        guard let tableView = self.tableView, let detailsHeaderButton = self.detailsHeaderButton else { return }
+        let size: CGFloat = 38
+        let topY: CGFloat
+        if let firstSection = (0..<tableView.numberOfSections).first(where: { tableView.numberOfRows(inSection: $0) > 0 }) {
+            let headerRect = tableView.rectForHeader(inSection: firstSection)
+            if headerRect.height > 0 {
+                let separatorY = tableView.convert(headerRect, to: view).maxY
+                topY = max(tableView.safeAreaInsets.top + 2, separatorY - size - 8)
+            } else {
+                topY = max(8, tableView.safeAreaInsets.top + 6)
+            }
+        } else {
+            topY = max(8, tableView.safeAreaInsets.top + 6)
+        }
+        detailsHeaderButton.frame = CGRect(x: view.bounds.width - size - 16,
+                                           y: topY,
+                                           width: size,
+                                           height: size)
+        if detailsView?.superview !== view {
+            view.bringSubviewToFront(detailsHeaderButton)
+        }
     }
     
     public func reloadData() {
@@ -198,47 +250,43 @@ class DownloadsTableViewController: SileoViewController {
         }
         
         cancelDownload?.isHidden = !isDownloading
+        showDetailsButton?.isHidden = true
+        detailsHeaderButton?.isHidden = !(isInstalling || isFinishedInstalling)
+        layoutDetailsHeaderButton()
         if isFinishedInstalling {
             clearButton?.isHidden = true
             confirmButton?.isHidden = true
-            showDetailsButton?.isHidden = false
+            confirmButton?.superview?.isHidden = true
             completeButton?.isHidden = false
-            completeLaterButton?.isHidden = false
-            if completeLaterButton?.alpha == 0 {
-                doneToTop?.constant = 0
-                laterHeight?.constant = 0
-                FRUIView.animate(withDuration: 0.25) {
-                    self.footerViewHeight?.constant = 125
-                    self.footerView?.alpha = 1
-                }
-            } else {
-                doneToTop?.constant = 15
-                laterHeight?.constant = 50
-                FRUIView.animate(withDuration: 0.25) {
-                    self.footerViewHeight?.constant = 190
-                    self.footerView?.alpha = 1
-                }
+            completeLaterButton?.isHidden = !canCompleteLater
+            completeButton?.superview?.isHidden = false
+            FRUIView.animate(withDuration: 0.25) {
+                self.footerViewHeight?.constant = 85
+                self.footerView?.alpha = 1
             }
             return
         } else {
             clearButton?.isHidden = false
             confirmButton?.isHidden = false
-            showDetailsButton?.isHidden = true
+            confirmButton?.superview?.isHidden = false
             completeButton?.isHidden = true
             completeLaterButton?.isHidden = true
+            completeButton?.superview?.isHidden = true
         }
         let manager = DownloadManager.shared
         if manager.operationCount() > 0 && !manager.queueRunning && manager.vars.errors.isEmpty {
             FRUIView.animate(withDuration: 0.25) {
-                self.footerViewHeight?.constant = 128
+                self.footerViewHeight?.constant = 85
                 self.footerView?.alpha = 1
             }
         } else if isDownloading {
             clearButton?.isHidden = true
             confirmButton?.isHidden = true
+            confirmButton?.superview?.isHidden = true
             showDetailsButton?.isHidden = true
             completeButton?.isHidden = true
             completeLaterButton?.isHidden = true
+            completeButton?.superview?.isHidden = true
             FRUIView.animate(withDuration: 0.25) {
                 self.footerViewHeight?.constant = 90
                 self.footerView?.alpha = 1
@@ -409,6 +457,7 @@ class DownloadsTableViewController: SileoViewController {
             return
         }
         isInstalling = true
+        detailsHeaderButton?.isHidden = false
         var earlyBreak = false
         if UIApplication.shared.applicationState == .background || UIApplication.shared.applicationState == .inactive, let completion = backgroundCallback {
             earlyBreak = true
@@ -471,7 +520,7 @@ class DownloadsTableViewController: SileoViewController {
         hasErrored = false
         actions.removeAll()
 
-        TabBarController.singleton?.popupContent?.popupInteractionStyle = .default
+        TabBarController.singleton?.popupContent?.popupInteractionStyle = .drag
         DownloadManager.shared.queueRunning = false
         DownloadManager.aptQueue.async {
             DownloadManager.shared.removeAllItems()
@@ -622,8 +671,9 @@ class DownloadsTableViewController: SileoViewController {
                 self.refreshSileo = refresh
                 self.updateCompleteButton()
                 self.completeButton?.alpha = 1
-                self.showDetailsButton?.isHidden = false
-                self.completeLaterButton?.alpha = shouldShow(finish) ? 1 : 0
+                self.showDetailsButton?.isHidden = true
+                self.detailsHeaderButton?.isHidden = false
+                self.canCompleteLater = shouldShow(finish)
                 
                 self.isFinishedInstalling = true
                 self.reloadControlsOnly()

@@ -1,51 +1,27 @@
-# Sileo
-[![Build](https://github.com/Sileo/Sileo/actions/workflows/main.yml/badge.svg)](https://github.com/Sileo/Sileo/actions/workflows/main.yml)
+# Sileo Liquid Glass · RootHide
 
-A modern APT package manager frontend
+基于 [roothide/Sileo-roothide](https://github.com/roothide/Sileo-roothide/tree/36f1e2ffbe18e0e82ff48e412ee4322b6e3225c5) 的 Sileo 液态玻璃界面修改版。最低支持 iOS 15，iOS 26 及以上使用系统玻璃材质，旧系统使用模拟效果。底栏、导航栏、搜索框和软件包操作按钮均已适配。
 
-# Info
+## 安装
 
-Sileo focuses on speed, features, and a modern feel. It is made with love by people from all over the world!
+从 [Releases](https://github.com/5hux1n/Sileo-LiquidGlass-RootHide/releases/latest) 下载与你的越狱环境对应的 DEB，在包管理器中打开并安装。包标识为 `org.coolstar.sileo`，安装会更新当前的 Sileo。此版本内置 `https://apt.mjh.im/`，安装时自动注册，Sileo 的删除操作会保留这个源。
 
-Our official Twitter is [@GetSileo](https://twitter.com/getsileo).
+| 环境 | DEB 架构 | 当前版本 |
+| --- | --- | --- |
+| RootHide | `iphoneos-arm64e` | `2.5.1+16` |
 
-# Support
+Rootless 和 Rootful 用户请使用[另一份上游对应的仓库](https://github.com/5hux1n/Sileo-LiquidGlass)。
 
-For support, ask in the [Sileo Discord server](https://discord.com/invite/Udn4kQg) or contact [@SileoSupport on Twitter](https://twitter.com/sileosupport).
+## 从源码构建
 
-# Support the project 
+在 macOS 上使用含 iOS 26 或更新 SDK 的 Xcode，并安装 `ldid` 和 `dpkg`。在仓库根目录运行以下命令，安装包会生成在 `packages/`。
 
-If you would like to help support the development of Sileo, consider donating at the following links:
+```sh
+COPYFILE_DISABLE=1 make package SILEO_PLATFORM=iphoneos-arm64e
+```
 
-* Amy (Sileo Developer): [Patreon](https://www.patreon.com/elihwyma), [Paypal](https://paypal.me/anamy1024)
-* Aarnav (Canister Developer/Maintainer): [Github Sponsors](https://github.com/sponsors/tale), [Patreon](https://www.patreon.com/aarnavtale), [Paypal](https://paypal.me/aatale)
+## 来源与许可
 
-# Contribute
+This product includes software developed by the Sileo Team.
 
-For localization, [join our Crowdin project](https://crowdin.com/project/sileo) and submit your translations there.
-
-For software, make a Pull Request with your changes and our team will review it.
-
-1. Clone this repository
-    ```sh
-    git clone --recursive https://github.com/Sileo/Sileo
-    ```
-2. Set the `DEVELOPMENT_TEAM` Build Setting
-    
-    There are multiple ways to do this, for example:
-    
-    * Using Xcode Custom Paths
-        * Go to Xcode > Preferences > Locations > Custom Paths
-        * Add an entry with `Name` as `DEVELOPMENT_TEAM`, `Display Name` as `Development Team`, and `Path` as your Apple Developer Team ID
-    * Using Xcode Build Settings
-        * Set the `Development Team` Build Setting
-        * Remember to never commit this change
-        
-3. Apply our git hooks by running: `git config core.hooksPath .githooks`
-4. Open `Sileo.xcodeproj` and have at it!
-
-If you have questions, ask in the Sileo Discord server.
-
-#
-
-Sileo Team 2018 - 2023
+[Sileo 源码许可证](LICENSE) · [玻璃边缘与阴影素材许可证](Sileo/LiquidGlassArtwork-LICENSE.txt)

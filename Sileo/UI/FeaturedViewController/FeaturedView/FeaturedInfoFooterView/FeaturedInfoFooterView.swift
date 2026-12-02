@@ -19,23 +19,20 @@ class FeaturedInfoFooterView: FeaturedBaseView {
         label.textAlignment = .center
         self.addSubview(label)
         
-        let sileoPackage = FeaturedInfoFooterView.package
-        let sileoVersion = sileoPackage?.version ?? "Unknown"
-        
-        let platform = UIDevice.current.platform
-        let systemVersion = UIDevice.current.systemVersion
-
-        label.text = "\(platform), iOS \(systemVersion), Sileo \(sileoVersion)\n\(Jailbreak.current.rawValue) | \(Jailbreak.bootstrap.rawValue)"
+        label.text = FeaturedInfoFooterView.deviceInfoText
         label.font = UIFont.systemFont(ofSize: 12)
         label.textColor = .lightGray
         label.numberOfLines = 3
         label.adjustsFontSizeToFitWidth = true
-        
-        if sileoVersion == "Unknown" {
-            let sileoPackage2 = FeaturedInfoFooterView.package
-            let sileoVersion2 = sileoPackage2?.version ?? Bundle.main.infoDictionary!["CFBundleShortVersionString"] ?? "Unknown"
-            self.label.text = "\(platform), iOS \(systemVersion), Sileo \(sileoVersion2)\n\(Jailbreak.current.rawValue) | \(Jailbreak.bootstrap.rawValue)"
-        }
+    }
+
+    static var deviceInfoText: String {
+        let sileoVersion = package?.version
+            ?? (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String)
+            ?? "Unknown"
+        let platform = UIDevice.current.platform
+        let systemVersion = UIDevice.current.systemVersion
+        return "\(platform), iOS \(systemVersion), Sileo \(sileoVersion)\n\(Jailbreak.current.rawValue) | \(Jailbreak.bootstrap.rawValue)"
     }
     
     static var package: Package? {

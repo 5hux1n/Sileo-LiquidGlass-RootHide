@@ -27,6 +27,7 @@ class CategoryViewController: SileoTableViewController {
         super.viewDidLoad()
         
         self.navigationItem.largeTitleDisplayMode = .never
+        self.navigationItem.backButtonDisplayMode = .minimal
 
         self.tableView.backgroundColor = .sileoBackgroundColor
         self.tableView.separatorColor = .sileoSeparatorColor

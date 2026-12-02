@@ -13,8 +13,8 @@
         <scene sceneID="foz-Qc-qle">
             <objects>
                 <navigationController title="Featured" id="aoU-cU-uDP" customClass="SileoNavigationController" customModule="Sileo" customModuleProvider="target" sceneMemberID="viewController">
-                    <tabBarItem key="tabBarItem" systemItem="featured" id="QoU-8J-jlp"/>
-                    <navigationBar key="navigationBar" contentMode="scaleToFill" insetsLayoutMarginsFromSafeArea="NO" largeTitles="YES" id="pOb-by-WJs">
+                    <tabBarItem key="tabBarItem" title="Featured" catalog="system" image="star.fill" id="QoU-8J-jlp"/>
+                    <navigationBar key="navigationBar" contentMode="scaleToFill" insetsLayoutMarginsFromSafeArea="NO" largeTitles="YES" id="pOb-by-WJs" customClass="SileoNavigationBar" customModule="Sileo" customModuleProvider="target">
                         <rect key="frame" x="0.0" y="44" width="375" height="96"/>
                         <autoresizingMask key="autoresizingMask"/>
                     </navigationBar>
@@ -50,7 +50,7 @@
         <scene sceneID="JfK-K0-CmK">
             <objects>
                 <navigationController id="fZ0-Rv-ZPf" customClass="SileoNavigationController" customModule="Sileo" customModuleProvider="target" sceneMemberID="viewController">
-                    <navigationBar key="navigationBar" contentMode="scaleToFill" largeTitles="YES" id="CSw-bA-GnI">
+                    <navigationBar key="navigationBar" contentMode="scaleToFill" largeTitles="YES" id="CSw-bA-GnI" customClass="SileoNavigationBar" customModule="Sileo" customModuleProvider="target">
                         <rect key="frame" x="0.0" y="44" width="375" height="96"/>
                         <autoresizingMask key="autoresizingMask"/>
                     </navigationBar>
@@ -97,7 +97,7 @@
             <objects>
                 <navigationController title="Packages" id="SDC-ph-txK" customClass="SileoNavigationController" customModule="Sileo" customModuleProvider="target" sceneMemberID="viewController">
                     <tabBarItem key="tabBarItem" title="Packages" image="Packages" id="yLs-ci-P0e"/>
-                    <navigationBar key="navigationBar" contentMode="scaleToFill" insetsLayoutMarginsFromSafeArea="NO" largeTitles="YES" id="l6t-Ht-pve">
+                    <navigationBar key="navigationBar" contentMode="scaleToFill" insetsLayoutMarginsFromSafeArea="NO" largeTitles="YES" id="l6t-Ht-pve" customClass="SileoNavigationBar" customModule="Sileo" customModuleProvider="target">
                         <rect key="frame" x="0.0" y="44" width="375" height="96"/>
                         <autoresizingMask key="autoresizingMask"/>
                     </navigationBar>
@@ -113,8 +113,8 @@
         <scene sceneID="9IM-oh-hwK">
             <objects>
                 <navigationController title="Search" id="US1-iP-5oM" customClass="SileoNavigationController" customModule="Sileo" customModuleProvider="target" sceneMemberID="viewController">
-                    <tabBarItem key="tabBarItem" systemItem="search" id="TKd-KU-El9"/>
-                    <navigationBar key="navigationBar" contentMode="scaleToFill" insetsLayoutMarginsFromSafeArea="NO" largeTitles="YES" id="3ZO-Oe-W2h">
+                    <tabBarItem key="tabBarItem" title="Search" id="TKd-KU-El9"/>
+                    <navigationBar key="navigationBar" contentMode="scaleToFill" insetsLayoutMarginsFromSafeArea="NO" largeTitles="YES" id="3ZO-Oe-W2h" customClass="SileoNavigationBar" customModule="Sileo" customModuleProvider="target">
                         <rect key="frame" x="0.0" y="44" width="375" height="96"/>
                         <autoresizingMask key="autoresizingMask"/>
                     </navigationBar>
@@ -163,7 +163,7 @@
             <objects>
                 <navigationController title="News" id="sZb-Xb-euS" customClass="SileoNavigationController" customModule="Sileo" customModuleProvider="target" sceneMemberID="viewController">
                     <tabBarItem key="tabBarItem" title="News" image="News" id="KPo-mv-n2J"/>
-                    <navigationBar key="navigationBar" contentMode="scaleToFill" insetsLayoutMarginsFromSafeArea="NO" largeTitles="YES" id="nhP-mj-UHO">
+                    <navigationBar key="navigationBar" contentMode="scaleToFill" insetsLayoutMarginsFromSafeArea="NO" largeTitles="YES" id="nhP-mj-UHO" customClass="SileoNavigationBar" customModule="Sileo" customModuleProvider="target">
                         <rect key="frame" x="0.0" y="44" width="375" height="96"/>
                         <autoresizingMask key="autoresizingMask"/>
                     </navigationBar>
@@ -216,6 +216,7 @@
         <image name="News" width="25" height="23"/>
         <image name="Packages" width="23" height="23"/>
         <image name="Sources" width="26" height="26"/>
+        <image name="star.fill" catalog="system" width="128" height="116"/>
         <systemColor name="systemBackgroundColor">
             <color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
         </systemColor>

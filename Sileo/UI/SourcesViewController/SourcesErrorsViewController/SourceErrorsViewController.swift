@@ -22,11 +22,29 @@ class SourcesErrorsViewController: SileoViewController {
             self.title = String(localizationKey: "Refreshing_Sources_Page")
         }
         super.viewDidLoad()
+        overrideUserInterfaceStyle = .dark
         
+        if let navBar = navigationController?.navigationBar {
+            let appearance = UINavigationBarAppearance()
+            appearance.configureWithTransparentBackground()
+            appearance.titleTextAttributes = [.foregroundColor: UIColor.white]
+            appearance.largeTitleTextAttributes = [.foregroundColor: UIColor.white]
+            navBar.standardAppearance = appearance
+            navBar.scrollEdgeAppearance = appearance
+            navBar.compactAppearance = appearance
+            navBar.titleTextAttributes = [.foregroundColor: UIColor.white]
+        }
         if let attributedString = attributedString {
             errorOutputText?.attributedText = transform(attributedString: attributedString)
         }
-        dismissButton?.layer.cornerRadius = 10
+        if let glassButton = dismissButton as? SileoGlassButton {
+            glassButton.overrideUserInterfaceStyle = .dark
+            glassButton.glassProminent = false
+            glassButton.usesGlassForeground = true
+            glassButton.glassRegion = .content
+            glassButton.glassFont = .systemFont(ofSize: 16, weight: .semibold)
+            glassButton.refreshGlass()
+        }
         dismissButton?.setTitle(String(localizationKey: "Done"), for: .normal)
         
         self.statusBarStyle = .lightContent
@@ -38,10 +56,6 @@ class SourcesErrorsViewController: SileoViewController {
     
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        if let dismissButton = dismissButton {
-            dismissButton.tintColor = UINavigationBar.appearance().tintColor
-            dismissButton.isHighlighted = dismissButton.isHighlighted
-        }
     }
     
     func transform(attributedString: NSAttributedString) -> NSAttributedString {

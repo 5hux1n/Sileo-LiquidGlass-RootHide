@@ -91,7 +91,7 @@ class DepictionButton: UIButton {
             } else if url.isSecure(prefix: "form") {
                 if let formURL = URL(string: String(action.dropFirst(5))) {
                     let formController = DepictionFormViewController(formURL: formURL)
-                    let navController = UINavigationController(rootViewController: formController)
+                    let navController = SileoNavigationController(rootViewController: formController)
                     navController.modalPresentationStyle = .formSheet
                     parentViewController?.present(navController, animated: true, completion: nil)
                 }

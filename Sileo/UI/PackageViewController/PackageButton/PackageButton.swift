@@ -9,9 +9,10 @@
 import Foundation
 import Evander
 
-class PackageButton: UIButton {
+class PackageButton: SileoGlassButton {
     
     public var NoAnimation:Bool = false
+    var minimumWidthConstraint: NSLayoutConstraint?
     
     required init?(coder: NSCoder) {
         super.init(coder: coder)
@@ -24,13 +25,14 @@ class PackageButton: UIButton {
     }
     
     internal func setup() {
-        self.isProminent = true
         self.customAlpha = 1.0
         self.isHighlighted = false
-        self.titleLabel?.font = UIFont.systemFont(ofSize: 16, weight: .bold)
-        self.adjustsImageWhenHighlighted = false
-        self.contentEdgeInsets = UIEdgeInsets(top: 6, left: 12, bottom: 6, right: 12)
-        self.widthAnchor.constraint(greaterThanOrEqualToConstant: 70).isActive = true
+        glassFont = UIFont.systemFont(ofSize: 16, weight: .bold)
+        glassEnabled = SileoGlass.usesNativeGlass
+        glassProminent = SileoGlass.usesNativeGlass
+        contentEdgeInsets = UIEdgeInsets(top: 6, left: 12, bottom: 6, right: 12)
+        minimumWidthConstraint = widthAnchor.constraint(greaterThanOrEqualToConstant: 70)
+        minimumWidthConstraint?.isActive = true
         tintColor = UINavigationBar.appearance().tintColor
         self.updateStyle()
         
@@ -41,51 +43,26 @@ class PackageButton: UIButton {
                                                object: nil)
     }
     
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        self.layer.cornerRadius = min(self.bounds.width, self.bounds.height)/2
-    }
-    
-    override var isHighlighted: Bool {
-        didSet {
-            self.updateStyle()
-        }
-    }
-    
-    public var isProminent: Bool = false {
-        didSet {
-            FRUIView.animate(withDuration: self.window != nil ? 0.3 : 0) {
-                self.updateStyle()
-            }
-        }
-    }
-    
-    private var _tintColor: UIColor = .tintColor
-    
-    override var tintColor: UIColor! {
-        didSet {
-            _tintColor = tintColor
-        }
-    }
-    
     @objc func updateSileoColors() {
         self.tintColor = .tintColor
-        self.backgroundColor = .tintColor
+        self.updateStyle()
     }
     
     public func updateStyle() {
-        var tintColor = _tintColor
-        if self.isHighlighted {
-            var tintHue: CGFloat = 0
-            var tintSat: CGFloat = 0
-            var tintBrightness: CGFloat = 0
-            tintColor.getHue(&tintHue, saturation: &tintSat, brightness: &tintBrightness, alpha: nil)
-            
-            tintBrightness *= 0.75
-            tintColor = UIColor(hue: tintHue, saturation: tintSat, brightness: tintBrightness, alpha: 1)
-        }
-        self.backgroundColor = tintColor
-        self.setTitleColor(.white, for: .normal)
+        refreshGlass()
+    }
+
+    override func updatePlainAppearance() {
+        let color = tintColor ?? .tintColor
+        backgroundColor = isHighlighted ? color.withAlphaComponent(0.75) : color
+        titleLabel?.font = glassFont
+        setTitleColor(.white, for: .normal)
+        setTitleColor(.white, for: .disabled)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        if !glassEnabled { layer.cornerRadius = min(bounds.width, bounds.height) / 2 }
     }
     
     override var isEnabled: Bool {
@@ -101,7 +78,7 @@ class PackageButton: UIButton {
     }
     
     override func setTitle(_ title: String?, for state: UIControl.State) {
-        if title == self.title(for: state) || self.window == nil || self.NoAnimation {
+        if title == self.title(for: state) || self.window == nil || self.NoAnimation || UIAccessibility.isReduceMotionEnabled || SileoGlass.usesNativeGlass {
             return super.setTitle(title, for: state)
         } else {
             FRUIView.animateKeyframes(withDuration: 0.25, delay: 0, options: .calculationModeCubicPaced, animations: {

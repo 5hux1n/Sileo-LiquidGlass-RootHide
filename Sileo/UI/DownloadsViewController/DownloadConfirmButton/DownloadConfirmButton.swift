@@ -8,25 +8,25 @@
 
 import Foundation
 
-class DownloadConfirmButton: UIButton {
+class DownloadConfirmButton: SileoGlassButton {
     
-    @IBInspectable var pleaseJustLetMeBeClearThankYouLoveYouBye: Bool = false
+    @IBInspectable var pleaseJustLetMeBeClearThankYouLoveYouBye: Bool = false {
+        didSet { glassProminent = !pleaseJustLetMeBeClearThankYouLoveYouBye }
+    }
     
-    override var isHighlighted: Bool {
-        didSet {
-            if pleaseJustLetMeBeClearThankYouLoveYouBye {
-                self.backgroundColor = .clear
-                return
-            }
-            if isHighlighted {
-                var tintHue: CGFloat = 0, tintSat: CGFloat = 0, tintBrightness: CGFloat = 0
-                self.tintColor.getHue(&tintHue, saturation: &tintSat, brightness: &tintBrightness, alpha: nil)
-                
-                tintBrightness *= 0.75
-                self.backgroundColor = UIColor(hue: tintHue, saturation: tintSat, brightness: tintBrightness, alpha: 1)
-            } else {
-                self.backgroundColor = self.tintColor
-            }
-        }
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        glassProminent = true
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        glassProminent = true
+    }
+
+    override func awakeFromNib() {
+        super.awakeFromNib()
+        glassProminent = !pleaseJustLetMeBeClearThankYouLoveYouBye
+        refreshGlass()
     }
 }

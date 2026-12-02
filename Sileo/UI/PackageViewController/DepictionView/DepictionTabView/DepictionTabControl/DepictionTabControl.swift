@@ -34,6 +34,16 @@ class DepictionTabControl: UIView {
         self.accessibilityTraits = .button
         self.isAccessibilityElement = true
         self.accessibilityLabel = text
+        NotificationCenter.default.addObserver(self, selector: #selector(refreshTextColor),
+                                               name: SileoGlassTuning.parametersDidChange, object: nil)
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self, name: SileoGlassTuning.parametersDidChange, object: nil)
+    }
+
+    @objc private func refreshTextColor() {
+        tabLabel.textColor = highlighted ? self.tintColor : SileoGlassTuning.foregroundColor
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -50,13 +60,15 @@ class DepictionTabControl: UIView {
         }
     }
 
+    override func accessibilityActivate() -> Bool {
+        viewTapped(self)
+        return true
+    }
+
     public var highlighted: Bool = false {
         didSet {
-            if highlighted {
-                tabLabel.textColor = self.tintColor
-            } else {
-                tabLabel.textColor = UIColor(red: 143.0/255.0, green: 142.0/255.0, blue: 128.0/255.0, alpha: 1.0)
-            }
+            refreshTextColor()
+            accessibilityTraits = highlighted ? [.button, .selected] : .button
         }
     }
 

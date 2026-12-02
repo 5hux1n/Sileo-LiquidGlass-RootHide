@@ -311,6 +311,7 @@
 		E12818E526BBFAA500D2553B /* LNPopupController-Static in Frameworks */ = {isa = PBXBuildFile; productRef = E128181526BBFAA500D2553B /* LNPopupController-Static */; };
 		E12818E726BBFAA500D2553B /* SileoRootWrapper.bundle in Embed PlugIns */ = {isa = PBXBuildFile; fileRef = 49FB388B2660745F0029CAFF /* SileoRootWrapper.bundle */; platformFilter = maccatalyst; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		E12818E926BBFAA500D2553B /* Chimera@3x.png in Resources */ = {isa = PBXBuildFile; fileRef = 493B23D126098104007D605F /* Chimera@3x.png */; };
+		48AF8AD20E194D26A2299847 /* LiquidGlassArtwork-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 48AF8AD20E194D26A2299846 /* LiquidGlassArtwork-LICENSE.txt */; };
 		E12818EA26BBFAA500D2553B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F149E0BC20B6040B005CA30B /* Assets.xcassets */; };
 		E12818EB26BBFAA500D2553B /* Categories.strings in Resources */ = {isa = PBXBuildFile; fileRef = C373924721D5F80300E6F704 /* Categories.strings */; };
 		E12818EC26BBFAA500D2553B /* StrawberrySunset@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 493B23F426098169007D605F /* StrawberrySunset@2x.png */; };
@@ -773,6 +774,7 @@
 		F139D13822EA9209007F5C0D /* NewsArticleCollectionViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = C3D58BD821D728BD001E0ABE /* NewsArticleCollectionViewCell.xib */; };
 		F139D13922EA9209007F5C0D /* PackageViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = F1D113F820DC608900C8F051 /* PackageViewController.xib */; };
 		F139D13A22EA9209007F5C0D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = F149E0BE20B6040B005CA30B /* LaunchScreen.storyboard */; };
+		48AF8AD20E194D26A2299848 /* LiquidGlassArtwork-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 48AF8AD20E194D26A2299846 /* LiquidGlassArtwork-LICENSE.txt */; };
 		F139D13B22EA9209007F5C0D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F149E0BC20B6040B005CA30B /* Assets.xcassets */; };
 		F139D13D22EA9209007F5C0D /* PackageListViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = F1B99F0520DBE64700374C27 /* PackageListViewController.xib */; };
 		F139D13E22EA9209007F5C0D /* DepictionSubpageViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = F1CB2EF92146511100641808 /* DepictionSubpageViewController.xib */; };
@@ -811,6 +813,7 @@
 		F147E68622F2354B0048F868 /* DepictionSubpageViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F147E68522F2354B0048F868 /* DepictionSubpageViewController.swift */; };
 		F147E68722F2354B0048F868 /* DepictionSubpageViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F147E68522F2354B0048F868 /* DepictionSubpageViewController.swift */; };
 		F149E0BB20B6040B005CA30B /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = F149E0B920B6040B005CA30B /* Main.storyboard */; };
+		48AF8AD20E194D26A2299849 /* LiquidGlassArtwork-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 48AF8AD20E194D26A2299846 /* LiquidGlassArtwork-LICENSE.txt */; };
 		F149E0BD20B6040B005CA30B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F149E0BC20B6040B005CA30B /* Assets.xcassets */; };
 		F149E0C020B6040B005CA30B /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = F149E0BE20B6040B005CA30B /* LaunchScreen.storyboard */; };
 		F14F7D59240A766D00062310 /* CSTextRenderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F14F7D58240A766D00062310 /* CSTextRenderView.swift */; };
@@ -990,6 +993,12 @@
 		FBD910D024E06ABE00767541 /* SettingsColorTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBD910CE24E0699000767541 /* SettingsColorTableViewCell.swift */; };
 		FBDE129B24A91A2800138A7E /* PaymentAuthenticator.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBDE129A24A91A2800138A7E /* PaymentAuthenticator.swift */; };
 		FBDE129C24A91ADC00138A7E /* PaymentAuthenticator.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBDE129A24A91A2800138A7E /* PaymentAuthenticator.swift */; };
+		A7A77D9D77694EB09B0527AB /* SileoGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FE3DCF06885461D82535366 /* SileoGlass.swift */; };
+		D1D6C235E285429CA668A41E /* SileoGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FE3DCF06885461D82535366 /* SileoGlass.swift */; };
+		2E5A08FC3DA54CFD9DF53B28 /* SileoGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FE3DCF06885461D82535366 /* SileoGlass.swift */; };
+		95C255E33E3B4F8F84318225 /* SileoGlassNavigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CD1B893326B43C7BBE698F7 /* SileoGlassNavigation.swift */; };
+		8CE7601CE6214AC28CD6E2CB /* SileoGlassNavigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CD1B893326B43C7BBE698F7 /* SileoGlassNavigation.swift */; };
+		E299A90D9C05433BA3EC9FA4 /* SileoGlassNavigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CD1B893326B43C7BBE698F7 /* SileoGlassNavigation.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1502,6 +1511,7 @@
 		F147E68522F2354B0048F868 /* DepictionSubpageViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DepictionSubpageViewController.swift; sourceTree = "<group>"; };
 		F149E0AD20B6040B005CA30B /* Sileo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Sileo.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F149E0BA20B6040B005CA30B /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
+		48AF8AD20E194D26A2299846 /* LiquidGlassArtwork-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "LiquidGlassArtwork-LICENSE.txt"; sourceTree = "<group>"; };
 		F149E0BC20B6040B005CA30B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F149E0BF20B6040B005CA30B /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		F149E0C120B6040B005CA30B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -1654,6 +1664,8 @@
 		FBBD0037240C31B3008E11B2 /* NewsArticlesViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NewsArticlesViewController.swift; sourceTree = "<group>"; };
 		FBD910CE24E0699000767541 /* SettingsColorTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsColorTableViewCell.swift; sourceTree = "<group>"; };
 		FBDE129A24A91A2800138A7E /* PaymentAuthenticator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaymentAuthenticator.swift; sourceTree = "<group>"; };
+		5FE3DCF06885461D82535366 /* SileoGlass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SileoGlass.swift; sourceTree = "<group>"; };
+		6CD1B893326B43C7BBE698F7 /* SileoGlassNavigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SileoGlassNavigation.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -2049,6 +2061,8 @@
 				F1330EB02325644700971073 /* SileoContentView.swift */,
 				F1330EB32325673100971073 /* SileoLabelView.swift */,
 				F170605E24CF50C7001596A0 /* SileoNavigationController.swift */,
+				6CD1B893326B43C7BBE698F7 /* SileoGlassNavigation.swift */,
+				5FE3DCF06885461D82535366 /* SileoGlass.swift */,
 				F1330EAD23250CC200971073 /* SileoRootView.swift */,
 				F1C85B46232574F70064D3A2 /* SileoSelectionView.swift */,
 				F1C85B4C2325835D0064D3A2 /* SileoSeparatorView.swift */,
@@ -2684,6 +2698,7 @@
 				E13488E629CC73AC00B0A8D5 /* Sileo-iOS.entitlements */,
 				F149E0B920B6040B005CA30B /* Main.storyboard */,
 				F149E0BE20B6040B005CA30B /* LaunchScreen.storyboard */,
+				48AF8AD20E194D26A2299846 /* LiquidGlassArtwork-LICENSE.txt */,
 				F149E0BC20B6040B005CA30B /* Assets.xcassets */,
 				49CE7CB42607F9A400A20711 /* Icons */,
 				C373924721D5F80300E6F704 /* Categories.strings */,
@@ -3534,6 +3549,7 @@
 				E155D49B28CE5A1900AC7AE0 /* Cheyote~ipad@3x.png in Resources */,
 				E155D4B328CE5A1900AC7AE0 /* FlowerSileo~ipad@3x.png in Resources */,
 				E12818E926BBFAA500D2553B /* Chimera@3x.png in Resources */,
+				48AF8AD20E194D26A2299847 /* LiquidGlassArtwork-LICENSE.txt in Resources */,
 				E12818EA26BBFAA500D2553B /* Assets.xcassets in Resources */,
 				E12818EB26BBFAA500D2553B /* Categories.strings in Resources */,
 				E12818EC26BBFAA500D2553B /* StrawberrySunset@2x.png in Resources */,
@@ -3666,6 +3682,7 @@
 			files = (
 				E1A2D119281F30C70006411B /* BlueLemonade~ipad@2x.png in Resources */,
 				E1BB50E0260E913A00F870B8 /* OG@2x.png in Resources */,
+				48AF8AD20E194D26A2299848 /* LiquidGlassArtwork-LICENSE.txt in Resources */,
 				F139D13B22EA9209007F5C0D /* Assets.xcassets in Resources */,
 				E1A2D13A281F30EE0006411B /* SugarFree@3x.png in Resources */,
 				E1A2D131281F30DE0006411B /* OceanicBlue@2x.png in Resources */,
@@ -3801,6 +3818,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				493B23D526098104007D605F /* Chimera@3x.png in Resources */,
+				48AF8AD20E194D26A2299849 /* LiquidGlassArtwork-LICENSE.txt in Resources */,
 				F149E0BD20B6040B005CA30B /* Assets.xcassets in Resources */,
 				C373924A21D5F80300E6F704 /* Categories.strings in Resources */,
 				493B240126098169007D605F /* StrawberrySunset@2x.png in Resources */,
@@ -4110,6 +4128,8 @@
 				E128187626BBFAA500D2553B /* PackageStub.swift in Sources */,
 				E128187726BBFAA500D2553B /* NewsArticlesViewController.swift in Sources */,
 				E128187826BBFAA500D2553B /* SileoNavigationController.swift in Sources */,
+				95C255E33E3B4F8F84318225 /* SileoGlassNavigation.swift in Sources */,
+				A7A77D9D77694EB09B0527AB /* SileoGlass.swift in Sources */,
 				E128187926BBFAA500D2553B /* DepictionFontCollection.swift in Sources */,
 				E128187A26BBFAA500D2553B /* FeaturedBannersView.swift in Sources */,
 				E128187B26BBFAA500D2553B /* FeaturedBaseView.swift in Sources */,
@@ -4324,6 +4344,8 @@
 				F172581D24EB88E3000F2FAF /* PackageStub.swift in Sources */,
 				F139D0BA22EA9209007F5C0D /* FeaturedBannersView.swift in Sources */,
 				F170606024CF50C7001596A0 /* SileoNavigationController.swift in Sources */,
+				8CE7601CE6214AC28CD6E2CB /* SileoGlassNavigation.swift in Sources */,
+				D1D6C235E285429CA668A41E /* SileoGlass.swift in Sources */,
 				F139D0FE22EA9209007F5C0D /* FeaturedBaseView.swift in Sources */,
 				F139D0E022EA9209007F5C0D /* FeaturedButtonView.swift in Sources */,
 				F139D0B322EA9209007F5C0D /* FeaturedHeaderView.swift in Sources */,
@@ -4504,6 +4526,8 @@
 				F172581C24EB88E3000F2FAF /* PackageStub.swift in Sources */,
 				FBBD0040240C31B4008E11B2 /* NewsArticlesViewController.swift in Sources */,
 				F170605F24CF50C7001596A0 /* SileoNavigationController.swift in Sources */,
+				E299A90D9C05433BA3EC9FA4 /* SileoGlassNavigation.swift in Sources */,
+				2E5A08FC3DA54CFD9DF53B28 /* SileoGlass.swift in Sources */,
 				F1A116BA2384D57D00B6F408 /* DepictionFontCollection.swift in Sources */,
 				F1C5D9E122D199900021BD89 /* FeaturedBannersView.swift in Sources */,
 				F1C5D9C622D1879D0021BD89 /* FeaturedBaseView.swift in Sources */,
@@ -4894,8 +4918,8 @@
 					"\"$(SRCROOT)/Deps/liblz4",
 				);
 				INFOPLIST_FILE = "$(SRCROOT)/Sileo/Info.plist";
-				IPHONEOS_DEPLOYMENT_TARGET = 11.0;
-				"IPHONEOS_DEPLOYMENT_TARGET[sdk=macosx*]" = 14.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				"IPHONEOS_DEPLOYMENT_TARGET[sdk=macosx*]" = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -4947,8 +4971,8 @@
 					"\"$(SRCROOT)/Deps/liblz4",
 				);
 				INFOPLIST_FILE = "$(SRCROOT)/Sileo/Info.plist";
-				IPHONEOS_DEPLOYMENT_TARGET = 11.0;
-				"IPHONEOS_DEPLOYMENT_TARGET[sdk=macosx*]" = 14.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				"IPHONEOS_DEPLOYMENT_TARGET[sdk=macosx*]" = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -4999,8 +5023,8 @@
 					"\"$(SRCROOT)/Deps/liblz4",
 				);
 				INFOPLIST_FILE = "$(SRCROOT)/Sileo/Info.plist";
-				IPHONEOS_DEPLOYMENT_TARGET = 11.0;
-				"IPHONEOS_DEPLOYMENT_TARGET[sdk=macosx*]" = 14.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				"IPHONEOS_DEPLOYMENT_TARGET[sdk=macosx*]" = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -5038,7 +5062,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 7J8FJX4SRX;
 				INFOPLIST_FILE = "Sileo Backend Tests/Info.plist";
-				IPHONEOS_DEPLOYMENT_TARGET = 12.1;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -5064,7 +5088,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 7J8FJX4SRX;
 				INFOPLIST_FILE = "Sileo Backend Tests/Info.plist";
-				IPHONEOS_DEPLOYMENT_TARGET = 12.1;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -5088,7 +5112,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 7J8FJX4SRX;
 				INFOPLIST_FILE = "Sileo Backend Tests/Info.plist";
-				IPHONEOS_DEPLOYMENT_TARGET = 12.1;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -5199,7 +5223,7 @@
 					"$(PROJECT_DIR)/Deps/libzstd",
 					"$(PROJECT_DIR)/Deps/liblz4",
 				);
-				MARKETING_VERSION = "2.5.1-15";
+				MARKETING_VERSION = "2.5.1+16";
 				OTHER_CFLAGS = "$(inherited)";
 				OTHER_LDFLAGS = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.amywhile.sileo;
@@ -5240,8 +5264,8 @@
 					"\"$(SRCROOT)/Sileo/Backend/Decompress/libarchive\"",
 				);
 				INFOPLIST_FILE = "$(SRCROOT)/$(TARGET_NAME)/Info.plist";
-				IPHONEOS_DEPLOYMENT_TARGET = 11.0;
-				"IPHONEOS_DEPLOYMENT_TARGET[sdk=macosx*]" = 14.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				"IPHONEOS_DEPLOYMENT_TARGET[sdk=macosx*]" = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -5407,8 +5431,8 @@
 					"\"$(SRCROOT)/Sileo/Backend/Decompress/libarchive\"",
 				);
 				INFOPLIST_FILE = "$(SRCROOT)/$(TARGET_NAME)/Info.plist";
-				IPHONEOS_DEPLOYMENT_TARGET = 12.0;
-				"IPHONEOS_DEPLOYMENT_TARGET[sdk=macosx*]" = 14.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				"IPHONEOS_DEPLOYMENT_TARGET[sdk=macosx*]" = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -5460,8 +5484,8 @@
 					"\"$(SRCROOT)/Sileo/Backend/Decompress/libarchive\"",
 				);
 				INFOPLIST_FILE = "$(SRCROOT)/$(TARGET_NAME)/Info.plist";
-				IPHONEOS_DEPLOYMENT_TARGET = 11.0;
-				"IPHONEOS_DEPLOYMENT_TARGET[sdk=macosx*]" = 14.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				"IPHONEOS_DEPLOYMENT_TARGET[sdk=macosx*]" = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -5652,7 +5676,7 @@
 					"$(PROJECT_DIR)/Deps/libzstd",
 					"$(PROJECT_DIR)/Deps/liblz4",
 				);
-				MARKETING_VERSION = "2.5.1-15";
+				MARKETING_VERSION = "2.5.1+16";
 				OTHER_CFLAGS = "$(inherited)";
 				OTHER_LDFLAGS = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.amywhile.sileo;
@@ -5717,7 +5741,7 @@
 					"$(PROJECT_DIR)/Deps/libzstd",
 					"$(PROJECT_DIR)/Deps/liblz4",
 				);
-				MARKETING_VERSION = "2.5.1-15";
+				MARKETING_VERSION = "2.5.1+16";
 				OTHER_CFLAGS = "$(inherited)";
 				OTHER_LDFLAGS = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.amywhile.sileo;

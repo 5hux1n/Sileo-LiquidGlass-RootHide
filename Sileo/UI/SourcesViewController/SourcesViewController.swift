@@ -42,14 +42,48 @@ final class SourcesViewController: SileoViewController {
         NotificationCenter.default.addObserver(forName: SourcesViewController.reloadDataNotification, object: nil, queue: .main) { _ in
             self.reloadData()
         }
+        NotificationCenter.default.addObserver(self,
+                                               selector: #selector(updateDeviceInfoFooter),
+                                               name: Notification.Name(TabBar.hideFeaturedTabPreferenceKey),
+                                               object: nil)
+    }
+
+    @objc private func updateDeviceInfoFooter() {
+        guard isViewLoaded else { return }
+        guard TabBar.hidesFeaturedTab else {
+            tableView.tableFooterView = nil
+            return
+        }
+        let width = max(view.bounds.width, UIScreen.main.bounds.width)
+        let container = UIView(frame: CGRect(x: 0, y: 0, width: width, height: 68))
+        container.backgroundColor = .clear
+        let label = UILabel()
+        label.translatesAutoresizingMaskIntoConstraints = false
+        label.textAlignment = .center
+        label.font = UIFont.systemFont(ofSize: 12)
+        label.textColor = .lightGray
+        label.numberOfLines = 3
+        label.adjustsFontSizeToFitWidth = true
+        label.text = FeaturedInfoFooterView.deviceInfoText
+        container.addSubview(label)
+        NSLayoutConstraint.activate([
+            label.topAnchor.constraint(equalTo: container.topAnchor, constant: 16),
+            label.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 16),
+            label.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -16),
+            label.bottomAnchor.constraint(lessThanOrEqualTo: container.bottomAnchor, constant: -12)
+        ])
+        tableView.tableFooterView = container
     }
     
     func canEditRow(indexPath: IndexPath) -> Bool {
-        if indexPath.section == 0 {
+        guard indexPath.section == 1, sortedRepoList.indices.contains(indexPath.row) else {
             return false
         }
-        
+
         let repo = sortedRepoList[indexPath.row]
+        if RepoManager.isBuiltInSource(repo) {
+            return false
+        }
         if Jailbreak.bootstrap == .procursus {
             return repo.entryFile.hasSuffix("/sileo.sources")
         }
@@ -90,7 +124,11 @@ final class SourcesViewController: SileoViewController {
         #endif
         refreshControl.addTarget(self, action: #selector(refreshSources(_:)), for: .valueChanged)
         
-        self.title = String(localizationKey: "Sources_Page")
+        let sourcesTitle = String(localizationKey: "Sources_Page")
+        self.title = sourcesTitle
+        self.navigationItem.titleView = SileoGlassTitleView(title: sourcesTitle)
+        self.navigationItem.prompt = nil
+        self.navigationItem.largeTitleDisplayMode = .never
         tableView.register(SourcesTableViewFooter.self, forHeaderFooterViewReuseIdentifier: "Sileo.SourcesTableViewFooter")
         
         updateSileoColors()
@@ -206,6 +244,9 @@ final class SourcesViewController: SileoViewController {
     override func viewWillAppear(_ animated: Bool) {
         NSLog("SileoLog: SourcesViewController.viewWillAppear")
         super.viewWillAppear(animated)
+        navigationItem.prompt = nil
+        navigationItem.titleView = SileoGlassTitleView(title: String(localizationKey: "Sources_Page"))
+        updateDeviceInfoFooter()
         updateSileoColors()
         
         if inRefreshing {
@@ -242,6 +283,49 @@ final class SourcesViewController: SileoViewController {
         self.navigationController?.navigationBar._hidesShadow = false
     }
     
+    private func editingButton(title: String) -> UIBarButtonItem {
+        let button = SileoGlassButton()
+        button.usesGlassForeground = true
+        button.glassInsets = .init(top: 6, leading: 18, bottom: 6, trailing: 18)
+        button.usesNavigationBarSizing = true
+        button.setTitle(title, for: .normal)
+        button.addTarget(self, action: #selector(toggleEditing(_:)), for: .touchUpInside)
+        return SileoGlass.navigationItem(customView: button)
+    }
+
+    private func exportButton() -> UIBarButtonItem {
+        let button = SileoGlassButton()
+        button.usesGlassForeground = true
+        button.usesNavigationBarSizing = true
+        button.glassInsets = .init(top: 6, leading: 18, bottom: 6, trailing: 18)
+        button.setTitle(String(localizationKey: "Export"), for: .normal)
+        button.addTarget(self, action: #selector(exportSources(_:)), for: .touchUpInside)
+        return SileoGlass.navigationItem(customView: button)
+    }
+
+    private func addSourceButton() -> UIBarButtonItem {
+        let button = SileoGlassButton(frame: .zero)
+        button.usesNavigationBarSizing = true
+        button.usesGlassForeground = true
+        button.glassInsets = .init(top: 8, leading: 8, bottom: 8, trailing: 8)
+        button.setImage(UIImage(systemName: "plus"), for: .normal)
+        button.setPreferredSymbolConfiguration(.init(pointSize: 19, weight: .medium), forImageIn: .normal)
+        button.accessibilityLabel = String(localizationKey: "Add_Source.Title")
+        button.widthAnchor.constraint(equalToConstant: SileoGlass.navigationCapsuleHeight).isActive = true
+        button.addTarget(self, action: #selector(addSource(_:)), for: .touchUpInside)
+        if #available(iOS 14.0, *) {
+            let add = UIAction(title: "Add Repo", image: UIImage(systemName: "plus.circle")) { [weak self] _ in
+                self?.addSource(nil)
+            }
+            let importRepos = UIAction(title: "Import Repos", image: UIImage(systemName: "archivebox")) { [weak self] _ in
+                self?.promptImportRepos()
+            }
+            button.menu = UIMenu(title: "Add Repos", children: [add, importRepos])
+            button.showsMenuAsPrimaryAction = false
+        }
+        return SileoGlass.navigationItem(customView: button)
+    }
+
     @objc func toggleEditing(_ sender: Any?) {
         self.setEditing(!self.isEditing, animated: true)
     }
@@ -255,25 +339,11 @@ final class SourcesViewController: SileoViewController {
             let nav = self.navigationItem
             
             if editing {
-                let exportTitle = String(localizationKey: "Export")
-                nav.leftBarButtonItem = UIBarButtonItem(title: String(localizationKey: "Done"), style: .done, target: self, action: #selector(self.toggleEditing(_:)))
-                nav.rightBarButtonItem = UIBarButtonItem(title: exportTitle, style: .plain, target: self, action: #selector(self.exportSources(_:)))
+                nav.leftBarButtonItem = self.editingButton(title: String(localizationKey: "Done"))
+                nav.rightBarButtonItem = self.exportButton()
             } else {
-                nav.leftBarButtonItem = UIBarButtonItem(title: String(localizationKey: "Edit"), style: .done, target: self, action: #selector(self.toggleEditing(_:)))
-                if #available(iOS 14.0, *) {
-                    let promptAddRepoAction = UIAction(title: "Add Repo", image: .init(systemName: "plus.circle")) { _ in
-                        self.addSource(nil)
-                    }
-                    
-                    let importReposAction = UIAction(title: "Import Repos", image: .init(systemName: "archivebox")) { _ in
-                        self.promptImportRepos()
-                    }
-                    
-                    let menu = UIMenu(title: "Add Repos", children: [promptAddRepoAction, importReposAction])
-                    nav.rightBarButtonItem = UIBarButtonItem(systemItem: .add, primaryAction: promptAddRepoAction, menu: menu)
-                } else {
-                    nav.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .add, target: self, action: #selector(self.addSource(_:)))
-                }
+                nav.leftBarButtonItem = self.editingButton(title: String(localizationKey: "Edit"))
+                nav.rightBarButtonItem = self.addSourceButton()
             }
             
         }
@@ -381,38 +451,26 @@ final class SourcesViewController: SileoViewController {
         }
     }
     
+    private func startIndicator() {
+        inRefreshing = true
+        // The system owns the badge view; its private backing view changed in iOS 26.
+        splitViewController?.tabBarItem.badgeColor = .tintColor
+        splitViewController?.tabBarItem.badgeValue = "…"
+        tabBarController?.tabBar.setNeedsLayout()
+    }
+
     private func killIndicator() {
-        let item = self.splitViewController?.tabBarItem
-        item?.badgeValue = ""
-        let badge = item?.view()?.value(forKey: "_badge") as? UIView ?? UIView()
-        self.refreshControl.endRefreshing()
-        self.inRefreshing = false
-        let indicators = badge.subviews.filter { $0 is UIActivityIndicatorView }
-        for indicator in indicators {
-            if let indicator = indicator as? UIActivityIndicatorView {
-                indicator.removeFromSuperview()
-                indicator.stopAnimating()
-            }
-        }
-        item?.badgeValue = nil
+        refreshControl.endRefreshing()
+        inRefreshing = false
+        splitViewController?.tabBarItem.badgeValue = nil
+        splitViewController?.tabBarItem.badgeColor = nil
+        tabBarController?.tabBar.setNeedsLayout()
     }
     
     func refreshSources(forceUpdate: Bool, forceReload: Bool, isBackground: Bool, useRefreshControl: Bool, useErrorScreen: Bool, completion: ((Bool, NSAttributedString) -> Void)?) {
         NSLog("SileoLog: refreshSources \(forceUpdate) \(forceReload) \(isBackground) \(useRefreshControl) \(useErrorScreen)")
-        let item = self.splitViewController?.tabBarItem
-        item?.badgeValue = ""
-        guard let style = UIActivityIndicatorView.Style(rawValue: 5) else {
-            fatalError("OK iOS...")
-        }
-        let indicatorView = UIActivityIndicatorView(style: style)
-        let badge = item?.view()?.value(forKey: "_badge") as? UIView
-        
         if updatingRepoList.isEmpty {
-            indicatorView.frame = indicatorView.frame.offsetBy(dx: 2, dy: 2)
-            indicatorView.startAnimating()
-            badge?.addSubview(indicatorView)
-            
-            self.inRefreshing = true
+            startIndicator()
             if let refreshControl = tableView.refreshControl, !refreshControl.isRefreshing {
                 refreshControl.beginRefreshing()
             }
@@ -440,18 +498,8 @@ final class SourcesViewController: SileoViewController {
     
     func updateSingleRepo(_ repo: Repo) {
 
-        let item = self.splitViewController?.tabBarItem
-        item?.badgeValue = ""
-        
         if updatingRepoList.isEmpty {
-            let badge = item?.view()?.value(forKey: "_badge") as? UIView
-            guard let style = UIActivityIndicatorView.Style(rawValue: 5) else {
-                fatalError("OK iOS...")
-            }
-            let indicatorView = UIActivityIndicatorView(style: style)
-            indicatorView.frame = indicatorView.frame.offsetBy(dx: 2, dy: 2)
-            indicatorView.startAnimating()
-            badge?.addSubview(indicatorView)
+            startIndicator()
         }
         
         RepoManager.shared.update(force: true, forceReload: true, isBackground: false, repos: [repo], completion: { didFindErrors, errorOutput in
@@ -467,18 +515,8 @@ final class SourcesViewController: SileoViewController {
     }
     
     func updateSpecific(_ repos: [Repo]) {
-        let item = self.splitViewController?.tabBarItem
-        item?.badgeValue = ""
-
         if updatingRepoList.isEmpty {
-            let badge = item?.view()?.value(forKey: "_badge") as? UIView
-            guard let style = UIActivityIndicatorView.Style(rawValue: 5) else {
-                fatalError("OK iOS...")
-            }
-            let indicatorView = UIActivityIndicatorView(style: style)
-            indicatorView.frame = indicatorView.frame.offsetBy(dx: 2, dy: 2)
-            indicatorView.startAnimating()
-            badge?.addSubview(indicatorView)
+            startIndicator()
         }
         
         for repo in repos {
@@ -502,7 +540,7 @@ final class SourcesViewController: SileoViewController {
     func showRefreshErrorViewController(errorOutput: NSAttributedString, completion: (() -> Void)?) {
         let errorVC = SourcesErrorsViewController(nibName: "SourcesErrorsViewController", bundle: nil)
         errorVC.attributedString = errorOutput
-        let navController = UINavigationController(rootViewController: errorVC)
+        let navController = SileoNavigationController(rootViewController: errorVC)
         navController.navigationBar.barStyle = .blackTranslucent
         navController.modalPresentationStyle = .formSheet
         self.present(navController, animated: true, completion: completion)
@@ -513,6 +551,7 @@ final class SourcesViewController: SileoViewController {
     }
     
     private func deleteRepo(at indexPath: IndexPath) {
+        guard canEditRow(indexPath: indexPath) else { return }
         if DownloadManager.shared.queueRunning {
             TabBarController.singleton?.presentPopupController()
             return
@@ -841,47 +880,12 @@ extension SourcesViewController: UITableViewDataSource { // UITableViewDataSourc
         }
     }
     
-    func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
-        return (section == 1) ? String(localizationKey: "Repos") : nil
-    }
-    
-    func tableView(_ tableView: UITableView, viewForHeaderInSection section: Int) -> UIView? {
-        let text = self.tableView(tableView, titleForHeaderInSection: section)
-        let headerView = UIView(frame: CGRect(origin: .zero, size: CGSize(width: 320, height: 36)))
-        
-        if let text = text {
-            let headerBlur = UIToolbar(frame: headerView.bounds)
-            headerView.tag = WHITE_BLUR_TAG
-            headerBlur._hidesShadow = true
-            headerBlur.autoresizingMask = [.flexibleWidth, .flexibleBottomMargin]
-            headerView.addSubview(headerBlur)
-            
-            let titleView = SileoLabelView(frame: CGRect(x: 0, y: 0, width: 320, height: 28))
-            titleView.font = UIFont.systemFont(ofSize: 22, weight: .bold)
-            titleView.text = text
-            titleView.autoresizingMask = [.flexibleWidth]
-            headerView.addSubview(titleView)
-            
-            titleView.translatesAutoresizingMaskIntoConstraints = false
-            NSLayoutConstraint.activate([
-                titleView.leadingAnchor.constraint(equalTo: headerView.leadingAnchor, constant: 16),
-                titleView.heightAnchor.constraint(equalToConstant: titleView.frame.size.height)
-                ])
-            
-//            let separatorView = SileoSeparatorView(frame: CGRect(x: 16, y: 35, width: 304, height: 1))
-//            separatorView.autoresizingMask = .flexibleWidth
-//            headerView.addSubview(separatorView)
-        }
-        
-        return headerView
-    }
-    
     func tableView(_ tableView: UITableView, heightForHeaderInSection section: Int) -> CGFloat {
         switch section {
         case 0:
             return 5
         case 1:
-            return 44
+            return 12
         default:
             return 0
         }
@@ -957,7 +961,9 @@ extension SourcesViewController: UITableViewDelegate { // UITableViewDelegate
                 let repo = strong.sortedRepoList[indexPath.row]
                 strong.updateSpecific([repo])
             }
-            return UIMenu(title: "", children: [copyAction, deleteAction, refreshAction])
+            let actions = self?.canEditRow(indexPath: indexPath) == true
+                ? [copyAction, deleteAction, refreshAction] : [copyAction, refreshAction]
+            return UIMenu(title: "", children: actions)
         }
     }
     #endif

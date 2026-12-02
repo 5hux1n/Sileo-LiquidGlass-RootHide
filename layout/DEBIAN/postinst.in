@@ -1,5 +1,39 @@
 #!/bin/sh
-sourcesDir="/etc/apt/sources.list.d"
+sourcesDir="${DPKG_ROOT%/}@@PREFIX@@/etc/apt/sources.list.d"
+
+ensure_builtin_source() {
+    # Keep an existing registration, including entries managed by another package.
+    for source in "$sourcesDir"/../sources.list "$sourcesDir"/*.list "$sourcesDir"/*.sources; do
+        [ -f "$source" ] || continue
+        if awk '
+            function is_mjh(uri) { return tolower(uri) ~ /^https?:\/\/apt\.mjh\.im\/?$/ }
+            function stanza() { if (binary && uri && flat && !disabled) found = 1
+                                binary = uri = flat = disabled = 0; field = "" }
+            /^[[:space:]]*#/ { next }
+            /^[[:space:]]*$/ { stanza(); next }
+            {
+                sub(/[[:space:]]+#.*/, "")
+                if (FILENAME !~ /\.sources$/) {
+                    if ($1 == "deb") for (i = 2; i < NF; i++)
+                        if (is_mjh($i) && $(i+1) == "./") found = 1
+                    next
+                }
+                start = 1
+                if ($0 !~ /^[[:space:]]/) { field = tolower($1); start = 2 }
+                for (i = start; i <= NF; i++) {
+                    if (field == "types:" && $i == "deb") binary = 1
+                    if (field == "uris:" && is_mjh($i)) uri = 1
+                    if (field == "suites:" && $i == "./") flat = 1
+                    if (field == "enabled:" && tolower($i) == "no") disabled = 1
+                }
+            }
+            END { stanza(); exit !found }
+        ' "$source"; then return 0; fi
+    done
+    mkdir -p "$sourcesDir" || return 1
+    # Append to the Sileo-managed file so subsequent edits preserve the entry.
+    printf '\n\nTypes: deb\nURIs: https://apt.mjh.im/\nSuites: ./\nComponents:\n\n' >> "$sourcesDir/sileo.sources"
+}
 
 finish() {
 	f="${1}"
@@ -19,6 +53,7 @@ finish() {
 
 case "$1" in
 	(configure)
+		ensure_builtin_source || exit 1
 		rm -rf $sourcesDir/../preferences.d/checkra1n
 		exit 0
 		;;

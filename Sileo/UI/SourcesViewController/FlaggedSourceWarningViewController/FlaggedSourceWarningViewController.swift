@@ -30,6 +30,8 @@ class FlaggedSourceWarningViewController: SileoViewController {
         self.statusBarStyle = .lightContent
         
         safetyButton.layer.cornerRadius = 8
+        (safetyButton as? SileoGlassButton)?.glassForegroundColor = .white
+        (continueButton as? SileoGlassButton)?.glassForegroundColor = .white
         
         titleLabel.text = String(localizationKey: "Dangerous_Repo.Title")
         let paragraphStyle = NSMutableParagraphStyle()

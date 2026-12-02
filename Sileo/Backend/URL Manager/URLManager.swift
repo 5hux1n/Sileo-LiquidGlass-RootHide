@@ -56,7 +56,7 @@ class URLManager {
                 if let package = PackageListManager.shared.newestPackage(identifier: url.pathComponents[1], repoContext: nil) {
                     let packageVC = NativePackageViewController.viewController(for: package) as! PackageViewController
                     packageVC.isPresentedModally = true
-                    return isExternalOpen ? UINavigationController(rootViewController: packageVC) : packageVC
+                    return isExternalOpen ? SileoNavigationController(rootViewController: packageVC) : packageVC
                 } else {
                     presentModally = true
                     let alertController = UIAlertController(title: String(format: String(localizationKey: "No_Package.Title",

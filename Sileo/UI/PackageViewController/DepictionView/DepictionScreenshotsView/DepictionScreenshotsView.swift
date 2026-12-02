@@ -167,7 +167,7 @@ class DepictionScreenshotsView: DepictionBaseView, UIScrollViewDelegate {
         let viewcontroller = DepictionScreenshotsViewController()
         viewcontroller.tintColor = self.tintColor
         viewcontroller.depiction = depiction
-        let navController = UINavigationController(rootViewController: viewcontroller)
+        let navController = SileoNavigationController(rootViewController: viewcontroller)
         self.parentViewController?.present(navController, animated: true, completion: nil)
     }
 

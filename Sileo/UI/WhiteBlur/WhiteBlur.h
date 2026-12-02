@@ -7,6 +7,9 @@
 //
 
 #define WHITE_BLUR_TAG ((long)0x70757265)
+#define SILEO_GLASS_TAG ((long)0x676c6173)
+
+void SileoApplyGlassOptics(CALayer * _Nonnull layer);
 
 @interface UIView (Hairline)
 

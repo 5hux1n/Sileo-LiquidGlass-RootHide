@@ -110,8 +110,6 @@ class SileoAppDelegate: UIResponder, UIApplicationDelegate, UITabBarControllerDe
             fatalError("Invalid Storyboard")
         }
         tabBarController.delegate = self
-        tabBarController.tabBar._blurEnabled = true
-        tabBarController.tabBar.tag = WHITE_BLUR_TAG
         
         DispatchQueue.main.asyncAfter(deadline: DispatchTime.now() + .seconds(3)) {
             let updatesPrompt = UserDefaults.standard.bool(forKey: "updatesPrompt")
@@ -163,13 +161,19 @@ class SileoAppDelegate: UIResponder, UIApplicationDelegate, UITabBarControllerDe
         self.updateTintColor()
         
         // Force all view controllers to load now
-        for (index, controller) in (tabBarController.viewControllers ?? []).enumerated() {
+        for controller in (tabBarController.viewControllers ?? []) {
             _ = controller.view
             if let navController = controller as? UINavigationController {
-                _ = navController.viewControllers[0].view
-            }
-            if index == 4 {
-                controller.tabBarItem._setInternalTitle(String(localizationKey: "Search_Page"))
+                guard let rootController = navController.viewControllers.first else { continue }
+                _ = rootController.view
+                if let packageList = rootController as? PackageListViewController,
+                   packageList.showSearchField,
+                   let searchItem = navController.tabBarItem {
+                    searchItem.title = String(localizationKey: "Search_Page")
+                    searchItem.image = UIImage(systemName: "magnifyingglass",
+                                               withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .regular))
+                    searchItem.selectedImage = searchItem.image
+                }
             }
         }
     }
@@ -335,10 +339,10 @@ class SileoAppDelegate: UIResponder, UIApplicationDelegate, UITabBarControllerDe
                         }
                         let view = NativePackageViewController.viewController(for: package) as! PackageViewController
                         view.isPresentedModally = true
-                        SileoAppDelegate.presentController(UINavigationController(rootViewController: view))
+                        SileoAppDelegate.presentController(SileoNavigationController(rootViewController: view))
                     } else {
-                        guard let tabBarController = self.window?.rootViewController as? UITabBarController,
-                              let sourcesSVC = tabBarController.viewControllers?[2] as? UISplitViewController,
+                        guard let tabBarController = self.window?.rootViewController as? TabBarController,
+                              let sourcesSVC = tabBarController.sourcesSplitViewController,
                               let sourcesNVC = sourcesSVC.viewControllers[0] as? SileoNavigationController,
                               let sourcesVC = sourcesNVC.viewControllers[0] as? SourcesViewController,
                               url.startAccessingSecurityScopedResource() else {
@@ -358,8 +362,8 @@ class SileoAppDelegate: UIResponder, UIApplicationDelegate, UITabBarControllerDe
         }
         
         if url.host == "source" && url.scheme == "sileo" {
-            guard let tabBarController = self.window?.rootViewController as? UITabBarController,
-                let sourcesSVC = tabBarController.viewControllers?[2] as? UISplitViewController,
+            guard let tabBarController = self.window?.rootViewController as? TabBarController,
+                let sourcesSVC = tabBarController.sourcesSplitViewController,
                 let sourcesNVC = sourcesSVC.viewControllers[0] as? SileoNavigationController,
                 let sourcesVC = sourcesNVC.viewControllers[0] as? SourcesViewController else {
                 return false
@@ -383,11 +387,10 @@ class SileoAppDelegate: UIResponder, UIApplicationDelegate, UITabBarControllerDe
     
     func application_(_ application: UIApplication, performActionFor shortcutItem: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void) {
         guard let tabBarController = TabBarController.singleton,
-              let controllers = tabBarController.viewControllers,
-              let sourcesSVC = controllers[2] as? SourcesSplitViewController,
+              let sourcesSVC = tabBarController.sourcesSplitViewController,
               let sourcesNVC = sourcesSVC.viewControllers[0] as? SileoNavigationController,
               let sourcesVC = sourcesNVC.viewControllers[0] as? SourcesViewController,
-              let packageListNVC = controllers[3] as? SileoNavigationController,
+              let packageListNVC = tabBarController.installedPackagesNavigationController,
               let packageListVC = packageListNVC.viewControllers[0] as? PackageListViewController
         else {
             return

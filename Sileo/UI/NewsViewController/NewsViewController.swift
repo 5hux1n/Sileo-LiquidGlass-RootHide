@@ -22,6 +22,8 @@ class NewsViewController: SileoViewController, UICollectionViewDataSource, UICol
     static let reloadNotification = Notification.Name("SileoNewPageReload")
     
     var gradientView: NewsGradientBackgroundView?
+    private let profileImageView = UIImageView()
+    private var profileBarButtonItem: UIBarButtonItem?
 
     private var sections = [Int64: [Package]]()
     private var timestamps = [Int64]()
@@ -39,6 +41,7 @@ class NewsViewController: SileoViewController, UICollectionViewDataSource, UICol
         _ = NewsResolver.shared
         
         self.title = String(localizationKey: "News_Page")
+        navigationItem.titleView = SileoGlassTitleView(title: String(localizationKey: "News_Page"))
         
         dateFormatter.dateStyle = DateFormatter.Style.long
         dateFormatter.timeStyle = DateFormatter.Style.short
@@ -76,6 +79,68 @@ class NewsViewController: SileoViewController, UICollectionViewDataSource, UICol
                                                name: NewsViewController.reloadNotification,
                                                object: nil)
         NotificationCenter.default.addObserver(weakSelf as Any, selector: #selector(self.reloadStates(_:)), name: PackageListManager.stateChange, object: nil)
+        NotificationCenter.default.addObserver(weakSelf as Any,
+                                               selector: #selector(updateProfileImage),
+                                               name: Notification.Name("iCloudProfile"),
+                                               object: nil)
+        NotificationCenter.default.addObserver(weakSelf as Any,
+                                               selector: #selector(updateFeaturedProfileButton),
+                                               name: Notification.Name(TabBar.hideFeaturedTabPreferenceKey),
+                                               object: nil)
+        updateFeaturedProfileButton()
+    }
+
+    @objc private func updateProfileImage() {
+        profileImageView.image = UIImage(named: "User")?.withRenderingMode(.alwaysTemplate)
+        if UserDefaults.standard.bool(forKey: "iCloudProfile", fallback: true),
+           let image = ICloudPFPHandler.refreshiCloudPicture({ [weak self] image in
+               DispatchQueue.main.async {
+                   if UserDefaults.standard.bool(forKey: "iCloudProfile", fallback: true) {
+                       self?.profileImageView.image = image
+                   }
+               }
+           }) {
+            profileImageView.image = image
+        }
+    }
+
+    @objc private func updateFeaturedProfileButton() {
+        guard TabBar.hidesFeaturedTab else {
+            navigationItem.rightBarButtonItem = nil
+            return
+        }
+        if profileBarButtonItem == nil {
+            let size = SileoGlass.navigationCapsuleHeight
+            let profileButton = SileoGlassButton(frame: CGRect(x: 0, y: 0, width: size, height: size))
+            profileButton.usesNavigationBarSizing = true
+            profileButton.tintColor = .tintColor
+            let avatarSize = size - 4
+            profileImageView.translatesAutoresizingMaskIntoConstraints = false
+            profileImageView.contentMode = .scaleAspectFill
+            profileImageView.layer.cornerRadius = avatarSize / 2
+            profileImageView.clipsToBounds = true
+            profileImageView.isUserInteractionEnabled = false
+            profileButton.addSubview(profileImageView)
+            NSLayoutConstraint.activate([
+                profileButton.widthAnchor.constraint(equalToConstant: size),
+                profileImageView.widthAnchor.constraint(equalToConstant: avatarSize),
+                profileImageView.heightAnchor.constraint(equalToConstant: avatarSize),
+                profileImageView.centerXAnchor.constraint(equalTo: profileButton.centerXAnchor),
+                profileImageView.centerYAnchor.constraint(equalTo: profileButton.centerYAnchor)
+            ])
+            profileButton.addTarget(self, action: #selector(showProfile(_:)), for: .touchUpInside)
+            profileButton.accessibilityLabel = String(localizationKey: "Settings")
+            profileButton.accessibilityIgnoresInvertColors = true
+            profileBarButtonItem = SileoGlass.navigationItem(customView: profileButton)
+        }
+        updateProfileImage()
+        navigationItem.rightBarButtonItem = profileBarButtonItem
+    }
+
+    @objc private func showProfile(_ sender: Any?) {
+        let profileViewController = SettingsViewController(style: .grouped)
+        let navController = SettingsNavigationController(rootViewController: profileViewController)
+        self.present(navController, animated: true, completion: nil)
     }
     
     @objc func reloadStates(_ notification: Notification) {
@@ -296,6 +361,37 @@ extension NewsViewController: UICollectionViewDelegateFlowLayout { // Collection
         }
     }
     
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        updatePinnedDateHeaders(animated: false)
+    }
+
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        updatePinnedDateHeaders(animated: true)
+    }
+
+    private func isDateHeaderPinned(_ headerView: PackageListHeader, in section: Int) -> Bool {
+        guard let collectionView = collectionView,
+              collectionView.numberOfSections > section,
+              collectionView.numberOfItems(inSection: section) > 0,
+              let firstItem = collectionView.layoutAttributesForItem(at: IndexPath(item: 0, section: section)) else {
+            return false
+        }
+        let sectionTopInset = (collectionView.collectionViewLayout as? UICollectionViewFlowLayout)?.sectionInset.top ?? 0
+        let naturalMinY = firstItem.frame.minY - sectionTopInset - headerView.frame.height
+        return headerView.frame.minY > naturalMinY + 0.5
+    }
+
+    private func updatePinnedDateHeaders(animated: Bool) {
+        guard let collectionView = collectionView else { return }
+        for indexPath in collectionView.indexPathsForVisibleSupplementaryElements(ofKind: UICollectionView.elementKindSectionHeader) {
+            guard let headerView = collectionView.supplementaryView(forElementKind: UICollectionView.elementKindSectionHeader,
+                                                                    at: indexPath) as? PackageListHeader,
+                  headerView.showsTitleGlassOnlyWhenPinned else { continue }
+            headerView.setPinned(isDateHeaderPinned(headerView, in: indexPath.section), animated: animated)
+        }
+    }
+
     func collectionView(_ collectionView: UICollectionView, viewForSupplementaryElementOfKind kind: String, at indexPath: IndexPath) -> UICollectionReusableView {
         if kind == UICollectionView.elementKindSectionHeader {
             let headerView = collectionView.dequeueReusableSupplementaryView(ofKind: kind,
@@ -303,6 +399,8 @@ extension NewsViewController: UICollectionViewDelegateFlowLayout { // Collection
                                                                              for: indexPath) as? PackageListHeader ?? PackageListHeader()
             let date = NSDate(timeIntervalSince1970: TimeInterval(timestamps[indexPath.section - newsBuffer]))
             headerView.label?.text = dateFormatter.string(from: date as Date).uppercased(with: Locale.current)
+            headerView.showsTitleGlassOnlyWhenPinned = true
+            headerView.setPinned(isDateHeaderPinned(headerView, in: indexPath.section), animated: false)
             return headerView
         }
         return UICollectionReusableView()

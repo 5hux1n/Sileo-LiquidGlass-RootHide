@@ -10,6 +10,8 @@ AUTOMATION         ?= 0
 ALL_BOOTSTRAPS     ?= 1
 
 DEBUG              ?= 0
+# Override the app and DEB version together for local test builds.
+PACKAGE_VERSION    ?=
 
 TARGET_CODESIGN = $(shell which ldid)
 
@@ -105,23 +107,9 @@ endif
 
 ifeq ($(PLATFORM),iphoneos)
 ifeq ($(ALL_BOOTSTRAPS), 1)
-DEB_DEPENDS     = firmware (>= 11.0), firmware(>=12.2) | org.swift.libswift (>=5.0), coreutils (>= 8.30-1), dpkg (>= 1.19.4-1), apt (>= 1.8.2), libzstd1
+DEB_DEPENDS     = firmware (>= 15.0), coreutils (>= 8.30-1), dpkg (>= 1.19.4-1), apt (>= 1.8.2), libzstd1
 else
-DEB_DEPENDS     = firmware (>= 11.0), firmware(>=12.2) | org.swift.libswift (>=5.0), coreutils (>= 8.32-4), dpkg (>= 1.20.0), apt (>= 2.3.0), libzstd1
-endif
-endif
-
-ifneq (,$(shell which xcpretty))
-ifeq ($(V),0)
-XCPRETTY := | xcpretty
-endif
-endif
-
-ifeq ($(PLATFORM),iphoneos)
-ifeq ($(ALL_BOOTSTRAPS), 1)
-DEB_DEPENDS     = firmware (>= 11.0), firmware(>=12.2) | org.swift.libswift (>=5.0), coreutils (>= 8.30-1), dpkg (>= 1.19.4-1), apt (>= 1.8.2), libzstd1
-else
-DEB_DEPENDS     = firmware (>= 11.0), firmware(>=12.2) | org.swift.libswift (>=5.0), coreutils (>= 8.32-4), dpkg (>= 1.20.0), apt (>= 2.3.0), libzstd1
+DEB_DEPENDS     = firmware (>= 15.0), coreutils (>= 8.32-4), dpkg (>= 1.20.0), apt (>= 2.3.0), libzstd1
 endif
 endif
 
@@ -192,6 +180,20 @@ else
 DPKG_TYPE ?= xz
 endif
 
+SILEO_CONTROL_NAME = $(SILEO_NAME)
+ifeq ($(DEB_ARCH),iphoneos-arm64e)
+PACKAGE_SCHEME = roothide
+SILEO_CONTROL_NAME = $(SILEO_NAME) (Roothide)
+else ifeq ($(DEB_ARCH),iphoneos-arm64)
+PACKAGE_SCHEME = rootless
+else ifeq ($(DEB_ARCH),iphoneos-arm)
+PACKAGE_SCHEME = rootful
+else
+PACKAGE_SCHEME = $(DEB_ARCH)
+endif
+
+PACKAGE_FILE = ./packages/$(SILEO_APP:.app=)_$(SILEO_VERSION)_$(PACKAGE_SCHEME).deb
+
 # Resolve SPM dependencies, then patch the Alderis checkout so it builds against
 # the iOS 26 SDK (its `tab` property clashes with the new UIViewController.tab).
 # The patch guard makes this idempotent; the build below disables automatic
@@ -227,8 +229,9 @@ stage: patch-deps all
 	@echo $(SILEO_APP_DIR)
 	@echo $(SILEO_STAGE_DIR)/$(PREFIX)/Applications/$(SILEO_APP)
 	@set -o pipefail; \
-		xcodebuild -jobs $(shell sysctl -n hw.ncpu) -project 'Sileo.xcodeproj' -scheme "$(SCHEME)" -configuration $(BUILD_CONFIG) -arch $(ARCH) -sdk $(PLATFORM) -derivedDataPath $(SILEOTMP) \
+		xcodebuild -jobs $(shell sysctl -n hw.ncpu) -project 'Sileo.xcodeproj' -scheme "$(SCHEME)" -configuration $(BUILD_CONFIG) ARCHS=$(ARCH) -sdk $(PLATFORM) -destination 'generic/platform=iOS' -derivedDataPath $(SILEOTMP) \
 		-disableAutomaticPackageResolution \
+		$(if $(PACKAGE_VERSION),MARKETING_VERSION=$(PACKAGE_VERSION),) \
 		CODE_SIGNING_ALLOWED=NO PRODUCT_BUNDLE_IDENTIFIER=$(PRODUCT_BUNDLE_IDENTIFIER) DISPLAY_NAME=$(DISPLAY_NAME) \
 		DSTROOT=$(SILEOTMP)/install $(XCPRETTY) ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES=NO
 	@rm -rf $(SILEO_STAGE_DIR)/
@@ -270,7 +273,7 @@ package: stage
 	@cp -a ./layout/DEBIAN $(SILEO_STAGE_DIR)
 	@sed -e s/@@MARKETING_VERSION@@/$(SILEO_VERSION)/ \
 		-e 's/@@PACKAGE_ID@@/$(SILEO_ID)/' \
-		-e 's/@@PACKAGE_NAME@@/$(SILEO_NAME)/' \
+		-e 's/@@PACKAGE_NAME@@/$(SILEO_CONTROL_NAME)/' \
 		-e 's/@@DEB_ARCH@@/$(DEB_ARCH)/' \
 		-e 's/@@ICON@@/$(ICON)/' \
 		-e 's/@@DEB_DEPENDS@@/$(DEB_DEPENDS)/' $(SILEO_STAGE_DIR)/DEBIAN/control.in > $(SILEO_STAGE_DIR)/DEBIAN/control
@@ -284,29 +287,27 @@ package: stage
 	@rm -rf $(SILEO_STAGE_DIR)/$(PREFIX)/Applications/$(SILEO_APP)/Contents/PkgInfo
 	@mv $(SILEO_STAGE_DIR)/DEBIAN/prerm-mac $(SILEO_STAGE_DIR)/DEBIAN/prerm
 	@chmod 0755 $(SILEO_STAGE_DIR)/DEBIAN/prerm
-	@rm -rf ./packages
 	@mkdir -p ./packages
-	@dpkg-deb -Z$(DPKG_TYPE) --root-owner-group -b $(SILEO_STAGE_DIR) ./packages/$(SILEO_ID)_$(SILEO_VERSION)_$(DEB_ARCH).deb
+	@dpkg-deb -Z$(DPKG_TYPE) --root-owner-group -b $(SILEO_STAGE_DIR) $(PACKAGE_FILE)
 else
 package: stage
 	@cp -a ./layout/DEBIAN $(SILEO_STAGE_DIR)
 	@sed -e s/@@MARKETING_VERSION@@/$(SILEO_VERSION)/ \
 		-e 's/@@PACKAGE_ID@@/$(SILEO_ID)/' \
-		-e 's/@@PACKAGE_NAME@@/$(SILEO_NAME)/' \
+		-e 's/@@PACKAGE_NAME@@/$(SILEO_CONTROL_NAME)/' \
 		-e 's/@@DEB_ARCH@@/$(DEB_ARCH)/' \
 		-e 's/@@ICON@@/$(ICON)/' \
 		-e 's/@@DEB_DEPENDS@@/$(DEB_DEPENDS)/' $(SILEO_STAGE_DIR)/DEBIAN/control.in > $(SILEO_STAGE_DIR)/DEBIAN/control
 	@rm -f $(SILEO_STAGE_DIR)/DEBIAN/control.in
-	@sed -e s/@@SILEO_APP@@/$(SILEO_APP)/ \
+	@sed -e s/@@SILEO_APP@@/$(SILEO_APP)/ -e 's|@@PREFIX@@|$(PREFIX)|g' \
 		$(SILEO_STAGE_DIR)/DEBIAN/postinst.in > $(SILEO_STAGE_DIR)/DEBIAN/postinst
 	@chmod 0755 $(SILEO_STAGE_DIR)/DEBIAN/postinst
 	@rm -f $(SILEO_STAGE_DIR)/DEBIAN/postinst.in
 	@rm -rf $(SILEO_STAGE_DIR)/DEBIAN/postinst-mac.in
 	@rm -rf $(SILEO_STAGE_DIR)/DEBIAN/prerm-mac
 	@rm -rf "$(SILEO_STAGE_DIR)/Applications/$(SILEO_APP)/Down_Down.bundle/DownView (macOS).bundle"
-	@rm -rf ./packages
 	@mkdir -p ./packages
-	@dpkg-deb -Z$(DPKG_TYPE) --root-owner-group -b $(SILEO_STAGE_DIR) ./packages/$(SILEO_ID)_$(SILEO_VERSION)_$(DEB_ARCH).deb
+	@dpkg-deb -Z$(DPKG_TYPE) --root-owner-group -b $(SILEO_STAGE_DIR) $(PACKAGE_FILE)
 endif
 
 clean::

@@ -250,8 +250,8 @@ extension PackageCollectionViewCell: SwipeCollectionViewCellDelegate {
     
     private func addRepo(_ package: ProvisionalPackage) -> SwipeAction {
         let addRepo = SwipeAction(style: .default, title: String(localizationKey: "Add_Source.Title")) { _, _ in
-            if let tabBarController = self.window?.rootViewController as? UITabBarController,
-               let sourcesSVC = tabBarController.viewControllers?[2] as? UISplitViewController,
+            if let tabBarController = self.window?.rootViewController as? TabBarController,
+               let sourcesSVC = tabBarController.sourcesSplitViewController,
                let sourcesNavNV = sourcesSVC.viewControllers[0] as? SileoNavigationController {
                     tabBarController.selectedViewController = sourcesSVC
                     if let sourcesVC = sourcesNavNV.viewControllers[0] as? SourcesViewController {

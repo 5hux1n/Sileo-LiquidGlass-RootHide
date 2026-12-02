@@ -149,12 +149,19 @@
 "Authenticate_To_Purchase" = "驗證以完成您的購買";
 
 "Settings" = "設定";
+"Back" = "返回";
 "Settings_Page_Title" = "設定";
 "Dark_Mode_Toggle" = "深色模式";
 "Theme" = "主題";
 "Tint_Color" = "自定義顏色";
 "Reset_Tint_Color" = "重置顏色";
 "Auto_Complete_Queue" = "自動完成佇列";
+"Separate_Tab_Bar_Search" = "底欄搜尋獨立顯示";
+"Hide_Tab_Bar_Titles" = "隱藏底欄文字";
+"Hide_Featured_Tab" = "隱藏底欄精選";
+"Tab_Bar_Icon_Size" = "底欄圖示大小";
+"Tab_Bar_Title_Size" = "底欄文字大小";
+"Edge_Fade_Transparency" = "頂欄與底欄漸隱透明度";
 "Show_Search_History" = "顯示搜尋記錄";
 "Auto_Confirm_Upgrade_All_Shortcut" = "自動確認更新所有捷徑";
 "Swipe_Actions" = "滑動動作";
@@ -210,10 +217,10 @@
 "Copy_Path" = "拷貝目錄";
 
 "After_Install_Relaunch" = "重新啟動 Sileo";
-"After_Install_Respring" = "重新啟動主畫面";
+"After_Install_Respring" = "立即註銷";
 "After_Install_Reboot" = "重新啟動裝置";
 "After_Install_Relaunch_Later" = "稍後重新啟動 Sileo";
-"After_Install_Respring_Later" = "稍後重新啟動主畫面";
+"After_Install_Respring_Later" = "稍後註銷";
 "After_Install_Reboot_Later" = "稍後重新啟動裝置";
 
 "Dangerous_Repo.Title" = "危險來源";
@@ -244,3 +251,31 @@
 "Whats_Collected" = "What's Collected";
 "Non_Identifying" = "Only package and non-identifying device information is collected.";
 "Privacy_Policy" = "Privacy Policy";
+"Liquid_Glass_Heading" = "液態玻璃";
+"Liquid_Glass_Adjustments" = "液態玻璃參數調整";
+"Native_Liquid_Glass_Settings" = "原生液態玻璃";
+"Simulated Glass Settings" = "液態玻璃設定";
+"Glass_Region_Opacity" = "各區域透明度";
+"Glass_Region_All_Batch" = "全部區域（批次調整）";
+"Glass_Foreground_Light" = "淺色模式文字與圖示顏色";
+"Glass_Foreground_Dark" = "深色模式文字與圖示顏色";
+"Glass_Color_Default" = "預設";
+"Glass_Color_Reset_Default" = "預設（柔和灰）";
+"Glass_Color_Pick_Custom" = "自訂顏色…";
+"Glass_Region_Navigation" = "頂部導覽列";
+"Glass_Region_Tab_Bar" = "底部分頁列";
+"Glass_Region_Search" = "搜尋";
+"Glass_Region_Package_Details" = "套件詳細資料";
+"Glass_Region_Download_Queue" = "下載佇列";
+"Glass_Region_Content" = "列表與表單";
+"Glass_Opacity_Explanation" = "100% 是純玻璃，數值越小，目前區域的底色越不透明。";
+"Glass_Blur_Explanation" = "0% 無模糊，數值越大，各區域的玻璃越模糊。";
+"Blur Strength" = "模糊強度";
+"Restore Defaults" = "還原預設值";
+"Appearance" = "外觀";
+"About & Support" = "關於與支援";
+"Author" = "作者";
+"Feedback" = "問題回報";
+"Telegram Channel" = "TG 頻道";
+"Buy Me a Coffee" = "請我喝杯咖啡";
+"Could not open Alipay." = "無法開啟支付寶。";

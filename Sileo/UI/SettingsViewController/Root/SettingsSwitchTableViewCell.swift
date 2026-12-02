@@ -85,4 +85,5 @@ class SettingsSwitchTableViewCell: UITableViewCell {
         amyPogLabel.textColor = .tintColor
         control.onTintColor = .tintColor
     }
+
 }

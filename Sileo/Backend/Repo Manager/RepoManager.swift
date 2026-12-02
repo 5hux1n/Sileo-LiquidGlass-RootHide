@@ -30,6 +30,12 @@ final class RepoManager {
         }
     }
 
+    private static let builtInSourceURL = URL(string: "https://apt.mjh.im/")!
+
+    static func isBuiltInSource(_ repo: Repo) -> Bool {
+        repo.url?.host?.lowercased() == builtInSourceURL.host
+    }
+
     static let shared = RepoManager()
 
     private(set) var repoList: [Repo] = []
@@ -97,6 +103,9 @@ final class RepoManager {
                 URL(string: "https://havoc.app")!,
                 URL(string: "https://repo.chariz.com")!,
             ])
+        }
+        if !hasRepo(with: Self.builtInSourceURL) {
+            addRepos(with: [Self.builtInSourceURL])
         }
     }
     
@@ -248,7 +257,9 @@ final class RepoManager {
         addRepos(with: [url])
     }
 
-    func remove(repos: [Repo]) {
+    func remove(repos candidates: [Repo]) {
+        let repos = candidates.filter { !Self.isBuiltInSource($0) }
+        guard !repos.isEmpty else { return }
         repoListLock.wait()
         repoList.removeAll { repos.contains($0) }
         repoListLock.signal()

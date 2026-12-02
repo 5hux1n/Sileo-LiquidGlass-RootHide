@@ -52,7 +52,7 @@ class SettingsHeaderContainerView: UIView {
     private var contentHeightConstraint: NSLayoutConstraint?
     private var contentBottomConstraint: NSLayoutConstraint?
     
-    private var colorInfluenceView: UIView?
+    private let glass = SileoGlassView()
     
     required init?(coder: NSCoder) {
         super.init(coder: coder)
@@ -62,19 +62,10 @@ class SettingsHeaderContainerView: UIView {
         super.init(frame: frame)
         self.clipsToBounds = true
         
-        let blurEffect: UIBlurEffect = UIBlurEffect(style: UIBlurEffect.Style.light)
-        let blurView: UIVisualEffectView = UIVisualEffectView(effect: blurEffect)
-        blurView.autoresizingMask = [.flexibleHeight, .flexibleWidth]
-        blurView.frame = self.bounds
-        self.addSubview(blurView)
-        
-        let colourInfluenceView: UIView = UIView()
-        colourInfluenceView.autoresizingMask = [.flexibleHeight, .flexibleWidth]
-        colourInfluenceView.frame = self.bounds
-        colourInfluenceView.backgroundColor = UIColor.sileoHeaderColor
-        self.addSubview(colourInfluenceView)
-        
-        self.colorInfluenceView = colourInfluenceView
+        glass.cornerRadius = 0
+        glass.autoresizingMask = [.flexibleHeight, .flexibleWidth]
+        glass.frame = bounds
+        addSubview(glass)
         
         weak var weakSelf = self
         NotificationCenter.default.addObserver(weakSelf as Any,
@@ -95,13 +86,12 @@ class SettingsHeaderContainerView: UIView {
     }
     
     @objc func updateSileoColors() {
-        self.colorInfluenceView?.backgroundColor = UIColor.sileoHeaderColor
+        glass.refreshAppearance()
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
-        if #available(iOS 13.0, *) {
-            self.colorInfluenceView?.backgroundColor = UIColor.sileoHeaderColor
-        }
+        super.traitCollectionDidChange(previousTraitCollection)
+        glass.refreshAppearance()
     }
 
     override func didMoveToWindow() {
