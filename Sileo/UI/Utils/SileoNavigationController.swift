@@ -6,12 +6,19 @@
 //  Copyright © 2022 Sileo Team. All rights reserved.
 //
 
-import Foundation
+import UIKit
 
-class SileoNavigationController: UINavigationController {
+class SileoNavigationController: UINavigationController, UIGestureRecognizerDelegate {
     override func viewDidLoad() {
         super.viewDidLoad()
         navigationBar.preservesSuperviewLayoutMargins = true
+        // A custom back item makes UIKit's default pop delegate reject edge swipes.
+        interactivePopGestureRecognizer?.delegate = self
+    }
+
+    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        guard gestureRecognizer === interactivePopGestureRecognizer else { return true }
+        return viewControllers.count > 1 && transitionCoordinator == nil
     }
 
     override func viewDidLayoutSubviews() {

@@ -52,6 +52,63 @@ private final class SileoNavigationButtonHost: UIView {
     override func sizeThatFits(_ size: CGSize) -> CGSize { intrinsicContentSize }
 }
 
+// A simulated image item owns its surface and content in one control, just like the plus/back buttons.
+private final class SileoNavigationImageButton: SileoGlassButton {
+    private weak var item: UIBarButtonItem?
+    private var observations: [NSKeyValueObservation] = []
+
+    init(item: UIBarButtonItem) {
+        self.item = item
+        super.init(frame: CGRect(origin: .zero, size: CGSize(width: SileoGlass.navigationCapsuleHeight,
+                                                          height: SileoGlass.navigationCapsuleHeight)))
+        usesNavigationBarSizing = true
+        usesGlassForeground = true
+        glassInsets = .init(top: 8, leading: 8, bottom: 8, trailing: 8)
+        widthAnchor.constraint(equalToConstant: SileoGlass.navigationCapsuleHeight).isActive = true
+        setPreferredSymbolConfiguration(.init(pointSize: 19, weight: .medium), forImageIn: .normal)
+        addTarget(self, action: #selector(activate(_:event:)), for: .touchUpInside)
+        observations = [
+            item.observe(\.image) { [weak self] _, _ in self?.synchronize() },
+            item.observe(\.isEnabled) { [weak self] _, _ in self?.synchronize() },
+            item.observe(\.isSelected) { [weak self] _, _ in self?.synchronize() },
+            item.observe(\.primaryAction) { [weak self] _, _ in self?.synchronize() },
+            item.observe(\.menu) { [weak self] _, _ in self?.synchronize() },
+            item.observe(\.tintColor) { [weak self] _, _ in self?.synchronize() }
+        ]
+        synchronize()
+    }
+
+    required init?(coder: NSCoder) { fatalError("Created programmatically") }
+
+    func synchronize() {
+        guard let item = item else { return }
+        if image(for: .normal) !== item.image { setImage(item.image, for: .normal) }
+        isEnabled = item.isEnabled && item.primaryAction?.attributes.contains(.disabled) != true
+        isSelected = item.isSelected
+        if menu !== item.menu { menu = item.menu }
+        showsMenuAsPrimaryAction = item.primaryAction == nil && item.action == nil && item.menu != nil
+        changesSelectionAsPrimaryAction = item.changesSelectionAsPrimaryAction
+        if #available(iOS 16.0, *) { preferredMenuElementOrder = item.preferredMenuElementOrder }
+        usesGlassForeground = item.tintColor == nil
+        if let color = item.tintColor, tintColor != color { tintColor = color }
+        accessibilityIdentifier = item.accessibilityIdentifier
+        accessibilityLabel = item.accessibilityLabel ?? item.title
+        accessibilityHint = item.accessibilityHint
+        accessibilityValue = item.accessibilityValue
+    }
+
+    @objc private func activate(_ sender: UIButton, event: UIEvent?) {
+        guard let item = item, isEnabled else { return }
+        if item.changesSelectionAsPrimaryAction { item.isSelected = isSelected }
+        if let action = item.primaryAction {
+            // UIControl dispatches UIAction through the public API with this control as sender.
+            sendAction(action)
+        } else if let action = item.action {
+            UIApplication.shared.sendAction(action, to: item.target, from: item, for: event)
+        }
+    }
+}
+
 final class SileoNavigationBar: UINavigationBar {
     private let leadingGlass = SileoGlassView(region: .navigation)
     private let trailingGlass = SileoGlassView(region: .navigation)
@@ -163,6 +220,16 @@ final class SileoNavigationBar: UINavigationBar {
     }
 
     override func layoutSubviews() {
+        if !SileoGlass.usesNativeGlass {
+            let items = (topItem?.leftBarButtonItems ?? []) + (topItem?.rightBarButtonItems ?? [])
+            for item in items {
+                if let button = item.customView as? SileoNavigationImageButton {
+                    button.synchronize()
+                } else if item.customView == nil, item.image != nil {
+                    item.customView = SileoNavigationImageButton(item: item)
+                }
+            }
+        }
         super.layoutSubviews()
         let expandingSearch = topItem?.rightBarButtonItem?.customView as? SileoExpandingSearchView
         expandingSearch?.layoutExpandedSearch(in: self)
