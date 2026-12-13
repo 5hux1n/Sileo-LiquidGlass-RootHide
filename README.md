@@ -4,11 +4,11 @@
 
 ## 安装
 
-从 [Releases](https://github.com/5hux1n/Sileo-LiquidGlass-RootHide/releases/latest) 下载与你的越狱环境对应的 DEB，在包管理器中打开并安装。包标识为 `org.coolstar.sileo`，安装会更新当前的 Sileo。此版本内置 `https://apt.mjh.im/`，安装时自动注册，Sileo 的删除操作会保留这个源。
+从 [Releases](https://github.com/5hux1n/Sileo-LiquidGlass-RootHide/releases/latest) 下载与你的越狱环境对应的 DEB，在包管理器中打开并安装。液态玻璃版使用独立包名 `im.mjh.sileo`，与官方版分开检查更新。从旧包名 `org.coolstar.sileo` 切换时，需手动安装一次新版。此版本内置 `https://apt.mjh.im/`，安装时自动注册，Sileo 的删除操作会保留这个源。
 
 | 环境 | DEB 架构 | 当前版本 |
 | --- | --- | --- |
-| RootHide | `iphoneos-arm64e` | `2.5.1+16` |
+| RootHide | `iphoneos-arm64e` | `2.5.1+18` |
 
 Rootless 和 Rootful 用户请使用[另一份上游对应的仓库](https://github.com/5hux1n/Sileo-LiquidGlass)。
 

@@ -39,7 +39,7 @@ class FeaturedInfoFooterView: FeaturedBaseView {
         switch Bundle.main.bundleIdentifier {
         case "org.coolstar.SileoBeta": return PackageListManager.shared.installedPackage(identifier: "org.coolstar.sileobeta")
         case "org.coolstar.SileoNightly": return PackageListManager.shared.installedPackage(identifier: "org.coolstar.sileonightly")
-        default: return PackageListManager.shared.installedPackage(identifier: "org.coolstar.sileo")
+        default: return PackageListManager.shared.installedPackage(identifier: "im.mjh.sileo")
         }
     }
     
